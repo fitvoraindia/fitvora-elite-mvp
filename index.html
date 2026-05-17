@@ -1,0 +1,2250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Fitvora Elite — MVP Prototype</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --ink-900: #0B1F17;
+    --ink-700: #1F3A2E;
+    --ink-500: #4A5D55;
+    --ink-300: #8AA098;
+    --ink-100: #D9E3DE;
+    --paper:   #F5F2EC;
+    --paper-2: #EDE8DD;
+    --bone:    #FAF8F3;
+    --emerald-900: #053D2A;
+    --emerald-700: #0E6B47;
+    --emerald-500: #16A06A;
+    --emerald-300: #6BC9A0;
+    --emerald-100: #D9F0E4;
+    --gold: #B8924A;
+    --terracotta: #C46B4A;
+    --shadow-soft: 0 4px 24px rgba(11, 31, 23, 0.06);
+    --shadow-med: 0 8px 32px rgba(11, 31, 23, 0.10);
+    --shadow-deep: 0 20px 60px rgba(11, 31, 23, 0.18);
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0B1F17;
+    font-family: 'Inter', -apple-system, sans-serif;
+    color: var(--ink-900);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  .font-display { font-family: 'Fraunces', serif; font-optical-sizing: auto; }
+  .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* Phone shell */
+  .phone-frame {
+    width: 390px;
+    height: 844px;
+    background: var(--bone);
+    border-radius: 48px;
+    overflow: hidden;
+    position: relative;
+    box-shadow:
+      0 0 0 12px #1a1a1a,
+      0 0 0 14px #2a2a2a,
+      0 40px 80px rgba(0,0,0,0.4),
+      0 20px 40px rgba(0,0,0,0.3);
+  }
+  .phone-notch {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 120px;
+    height: 32px;
+    background: #1a1a1a;
+    border-radius: 20px;
+    z-index: 100;
+  }
+
+  .screen-container {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .screen-container::-webkit-scrollbar { display: none; }
+
+  /* Status bar */
+  .status-bar {
+    height: 50px;
+    padding: 18px 32px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink-900);
+    position: relative;
+    z-index: 50;
+  }
+
+  /* Page transitions */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes scaleIn {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  @keyframes slideInRight {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+  }
+  @keyframes drawLine {
+    from { stroke-dashoffset: 1000; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  .anim-fade-up { animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .anim-fade-in { animation: fadeIn 0.4s ease both; }
+  .anim-scale-in { animation: scaleIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .anim-slide-right { animation: slideInRight 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .stagger-1 { animation-delay: 0.05s; }
+  .stagger-2 { animation-delay: 0.10s; }
+  .stagger-3 { animation-delay: 0.15s; }
+  .stagger-4 { animation-delay: 0.20s; }
+  .stagger-5 { animation-delay: 0.25s; }
+  .stagger-6 { animation-delay: 0.30s; }
+  .stagger-7 { animation-delay: 0.35s; }
+
+  /* Grain texture overlay */
+  .grain::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: 0.6;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+  }
+
+  /* Card */
+  .card-soft {
+    background: white;
+    border-radius: 20px;
+    box-shadow: var(--shadow-soft);
+    border: 1px solid rgba(11, 31, 23, 0.04);
+  }
+
+  /* Button shine */
+  .btn-primary {
+    background: var(--ink-900);
+    color: var(--bone);
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s ease;
+  }
+  .btn-primary:active { transform: scale(0.97); }
+
+  /* Tab bar */
+  .tab-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 88px;
+    background: rgba(250, 248, 243, 0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid rgba(11, 31, 23, 0.06);
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-start;
+    padding-top: 12px;
+    z-index: 50;
+  }
+
+  .tab-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    color: var(--ink-300);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    transition: color 0.2s ease;
+    cursor: pointer;
+    padding: 8px 12px;
+  }
+  .tab-btn.active { color: var(--emerald-700); }
+
+  /* Custom scrollbar hide */
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+
+  /* Splash gradient */
+  .splash-bg {
+    background:
+      radial-gradient(ellipse at top right, rgba(22, 160, 106, 0.18), transparent 50%),
+      radial-gradient(ellipse at bottom left, rgba(184, 146, 74, 0.12), transparent 50%),
+      linear-gradient(180deg, #FAF8F3 0%, #EDE8DD 100%);
+  }
+
+  /* Hero card */
+  .hero-card {
+    background:
+      radial-gradient(ellipse at top right, rgba(107, 201, 160, 0.25), transparent 60%),
+      linear-gradient(135deg, #053D2A 0%, #0E6B47 100%);
+    color: white;
+  }
+
+  /* Marquee */
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  .marquee {
+    display: flex;
+    animation: marquee 30s linear infinite;
+    width: max-content;
+  }
+
+  /* Progress ring */
+  .progress-ring {
+    transform: rotate(-90deg);
+  }
+
+  /* Image placeholders with gradients */
+  .img-placeholder-meal {
+    background:
+      radial-gradient(circle at 30% 30%, rgba(184, 146, 74, 0.4), transparent 50%),
+      radial-gradient(circle at 70% 70%, rgba(196, 107, 74, 0.3), transparent 50%),
+      linear-gradient(135deg, #E8DEC7, #D4C5A0);
+  }
+  .img-placeholder-workout {
+    background:
+      radial-gradient(circle at 70% 30%, rgba(22, 160, 106, 0.5), transparent 50%),
+      linear-gradient(135deg, #1F3A2E, #053D2A);
+  }
+  .img-placeholder-user {
+    background: linear-gradient(135deg, #6BC9A0, #0E6B47);
+  }
+
+  /* Toggle switch */
+  .toggle {
+    width: 44px;
+    height: 26px;
+    background: var(--ink-100);
+    border-radius: 13px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.3s ease;
+  }
+  .toggle.on { background: var(--emerald-700); }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    background: white;
+    border-radius: 50%;
+    transition: transform 0.3s ease;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  }
+  .toggle.on::after { transform: translateX(18px); }
+
+  /* Stage selector */
+  .device-stage {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    background:
+      radial-gradient(ellipse at top, rgba(22, 160, 106, 0.08), transparent 70%),
+      #0B1F17;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .frame-title {
+    color: rgba(245, 242, 236, 0.9);
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    letter-spacing: -0.01em;
+    text-align: center;
+  }
+  .frame-subtitle {
+    color: rgba(245, 242, 236, 0.5);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-align: center;
+    margin-top: -16px;
+  }
+
+  /* Architecture diagram styles */
+  .arch-section {
+    background: #0B1F17;
+    color: #F5F2EC;
+    padding: 80px 24px;
+    border-bottom: 1px solid rgba(245, 242, 236, 0.1);
+  }
+  .arch-card {
+    background: rgba(245, 242, 236, 0.04);
+    border: 1px solid rgba(245, 242, 236, 0.1);
+    border-radius: 12px;
+    padding: 20px;
+    backdrop-filter: blur(10px);
+  }
+
+  /* Workout exercise card */
+  .exercise-thumb {
+    background:
+      linear-gradient(135deg, rgba(14, 107, 71, 0.15), rgba(22, 160, 106, 0.1)),
+      var(--paper-2);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Bar chart */
+  .bar-chart-bar {
+    background: linear-gradient(180deg, var(--emerald-500), var(--emerald-700));
+    border-radius: 3px 3px 0 0;
+    transition: height 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* Tab pill */
+  .tab-pill {
+    padding: 8px 16px;
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tab-pill.active {
+    background: var(--ink-900);
+    color: var(--bone);
+  }
+  .tab-pill:not(.active) {
+    background: transparent;
+    color: var(--ink-500);
+  }
+
+  /* Live dot */
+  .live-dot {
+    width: 6px;
+    height: 6px;
+    background: var(--emerald-500);
+    border-radius: 50%;
+    box-shadow: 0 0 0 0 rgba(22, 160, 106, 0.6);
+    animation: pulse-dot 2s infinite;
+  }
+  @keyframes pulse-dot {
+    0% { box-shadow: 0 0 0 0 rgba(22, 160, 106, 0.6); }
+    70% { box-shadow: 0 0 0 8px rgba(22, 160, 106, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(22, 160, 106, 0); }
+  }
+
+  /* Body silhouette */
+  .body-silhouette path {
+    transition: fill 0.3s ease;
+  }
+
+  /* Hot zone hover indicator on body */
+  .body-zone {
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+  }
+  .body-zone:hover { opacity: 0.7; }
+
+  /* Custom number marquee */
+  .stat-num {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-feature-settings: 'tnum';
+    letter-spacing: -0.03em;
+  }
+
+  /* Selected day chip */
+  .day-chip {
+    min-width: 48px;
+    height: 64px;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .day-chip.active {
+    background: var(--ink-900);
+    color: var(--bone);
+  }
+  .day-chip:not(.active) {
+    background: transparent;
+    color: var(--ink-500);
+    border: 1px solid rgba(11, 31, 23, 0.08);
+  }
+
+  /* Floating action ripple */
+  .ripple-container {
+    position: relative;
+    overflow: hidden;
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useMemo } = React;
+
+// ============================================
+// ICON COMPONENTS
+// ============================================
+const Icon = {
+  Home: ({ size = 22, stroke = "currentColor" }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1v-9.5z"/>
+    </svg>
+  ),
+  Activity: ({ size = 22, stroke = "currentColor" }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+    </svg>
+  ),
+  Meal: ({ size = 22, stroke = "currentColor" }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 11h18M5 11V7a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v4M5 11l1 9a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-9"/>
+    </svg>
+  ),
+  Progress: ({ size = 22, stroke = "currentColor" }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-7"/>
+    </svg>
+  ),
+  Profile: ({ size = 22, stroke = "currentColor" }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>
+    </svg>
+  ),
+  Bell: ({ size = 20, stroke = "currentColor" }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/>
+    </svg>
+  ),
+  Arrow: ({ size = 18, stroke = "currentColor", rotate = 0 }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ transform: `rotate(${rotate}deg)` }}>
+      <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+    </svg>
+  ),
+  Chevron: ({ size = 18, stroke = "currentColor", dir = "right" }) => {
+    const rot = { right: 0, left: 180, up: -90, down: 90 }[dir];
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ transform: `rotate(${rot}deg)` }}>
+        <polyline points="9 18 15 12 9 6"/>
+      </svg>
+    );
+  },
+  Check: ({ size = 16, stroke = "currentColor" }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="20 6 9 17 4 12"/>
+    </svg>
+  ),
+  Plus: ({ size = 16, stroke = "currentColor" }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+    </svg>
+  ),
+  Flame: ({ size = 18, stroke = "currentColor" }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M8.5 14.5A2.5 2.5 0 0 0 11 17c2 0 3-1.5 3-3 0-1.5-1-2.5-2-3-1 .5-2 1-2 2 0 0-1-1-1-3 0-2 1.5-3.5 3.5-4 2 1 4 3.5 4 7a6.5 6.5 0 1 1-13 0c0-1 0-2 1-3 1 1 2 1.5 3 1 0 0 .5-1.5 0-3 2.5 0 3.5 2 3.5 3.5z"/>
+    </svg>
+  ),
+  Drop: ({ size = 18, stroke = "currentColor" }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 2.5C12 2.5 5 10 5 15a7 7 0 0 0 14 0c0-5-7-12.5-7-12.5z"/>
+    </svg>
+  ),
+  Heart: ({ size = 18, stroke = "currentColor", fill = "none" }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+    </svg>
+  ),
+  Clock: ({ size = 16, stroke = "currentColor" }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+    </svg>
+  ),
+  Calendar: ({ size = 18, stroke = "currentColor" }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+    </svg>
+  ),
+  Settings: ({ size = 18, stroke = "currentColor" }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    </svg>
+  ),
+  Camera: ({ size = 18, stroke = "currentColor" }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>
+    </svg>
+  ),
+  MapPin: ({ size = 16, stroke = "currentColor" }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+    </svg>
+  ),
+  Sparkle: ({ size = 16, stroke = "currentColor" }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4L12 3z"/>
+    </svg>
+  ),
+  Logout: ({ size = 18, stroke = "currentColor" }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+    </svg>
+  ),
+};
+
+// ============================================
+// MOCK DATA
+// ============================================
+const userData = {
+  name: "Aarav Nair",
+  firstName: "Aarav",
+  id: "FE-1025689",
+  joinDate: "Aug 18, 2025",
+  city: "Kochi",
+  email: "aarav.nair@gmail.com",
+  phone: "+91 70126 97724",
+  age: 28,
+  gender: "Male",
+  height: 178, // cm
+  startWeight: 86.4,
+  currentWeight: 81.2,
+  goalWeight: 74.0,
+  bodyFat: 22.4,
+  startBodyFat: 28.1,
+  goalBodyFat: 15.0,
+  muscleMass: 38.6,
+  bmr: 1842,
+  goal: "Sustained fat loss with lean muscle gain",
+  coachName: "Reshma A.",
+  coachCert: "ACSM-CPT · Sports Nutritionist",
+};
+
+const calcBMI = (w, h) => +(w / ((h/100) ** 2)).toFixed(1);
+const currentBMI = calcBMI(userData.currentWeight, userData.height);
+const startBMI = calcBMI(userData.startWeight, userData.height);
+const goalBMI = calcBMI(userData.goalWeight, userData.height);
+
+const weightHistory = [
+  { week: "W1", val: 86.4 }, { week: "W2", val: 85.8 }, { week: "W3", val: 85.1 },
+  { week: "W4", val: 84.6 }, { week: "W5", val: 83.9 }, { week: "W6", val: 83.4 },
+  { week: "W7", val: 82.5 }, { week: "W8", val: 81.9 }, { week: "W9", val: 81.2 },
+];
+
+const todayMeals = [
+  { id: 1, time: "07:00", name: "Breakfast", title: "Masala oats with paneer", kcal: 420, protein: 28, carbs: 48, fat: 14, status: "done" },
+  { id: 2, time: "10:30", name: "Mid-morning", title: "Greek yogurt + walnuts", kcal: 240, protein: 18, carbs: 12, fat: 14, status: "done" },
+  { id: 3, time: "13:30", name: "Lunch", title: "Brown rice, dal, grilled chicken, sabzi", kcal: 620, protein: 42, carbs: 68, fat: 18, status: "active" },
+  { id: 4, time: "17:00", name: "Snack", title: "Roasted chana + green tea", kcal: 180, protein: 12, carbs: 22, fat: 4, status: "upcoming" },
+  { id: 5, time: "20:00", name: "Dinner", title: "Multigrain roti, paneer bhurji, salad", kcal: 540, protein: 32, carbs: 44, fat: 22, status: "upcoming" },
+];
+const dailyKcalGoal = 2000;
+const consumedKcal = todayMeals.filter(m => m.status === "done").reduce((s, m) => s + m.kcal, 0);
+
+const todayWorkout = {
+  day: "Day 23 of 84",
+  phase: "Phase 2 · Strength Build",
+  focus: "Upper Body — Push",
+  duration: 52,
+  estKcal: 380,
+  difficulty: "Moderate",
+  exercises: [
+    { name: "Dynamic warm-up", sets: "1×6 min", muscle: "Full body", note: "Mobility flow" },
+    { name: "Barbell bench press", sets: "4×8", muscle: "Chest", note: "RPE 7 · 2 min rest" },
+    { name: "Incline DB press", sets: "3×10", muscle: "Upper chest", note: "Controlled tempo" },
+    { name: "Seated shoulder press", sets: "4×8", muscle: "Shoulders", note: "Full ROM" },
+    { name: "Cable tricep pushdown", sets: "3×12", muscle: "Triceps", note: "Slow eccentric" },
+    { name: "Lateral raise", sets: "3×15", muscle: "Side delts", note: "Light, strict form" },
+    { name: "Cool-down stretch", sets: "1×5 min", muscle: "Full body", note: "Static holds" },
+  ],
+};
+
+const milestones = [
+  { week: 2,  label: "First 1 kg down",        done: true },
+  { week: 4,  label: "Hit 12 workouts logged", done: true },
+  { week: 6,  label: "Body fat below 24%",     done: true },
+  { week: 9,  label: "5 kg total fat loss",    done: true,  current: true },
+  { week: 12, label: "First strength test",    done: false },
+  { week: 16, label: "Reach goal weight",      done: false },
+];
+
+const habits = [
+  { id: 1, name: "Water — 3.5 L",     icon: "drop",   target: 7, done: 5 },
+  { id: 2, name: "Sleep — 7+ hrs",    icon: "moon",   target: 7, done: 4 },
+  { id: 3, name: "Steps — 8k",        icon: "step",   target: 7, done: 6 },
+  { id: 4, name: "Workout adherence", icon: "flame",  target: 5, done: 5 },
+];
+
+const subscriptionData = {
+  plan: "FITVORA 360",
+  price: "₹2,999",
+  cycle: "month",
+  renews: "Aug 18, 2026",
+  features: [
+    "Unlimited 1:1 coaching sessions",
+    "Personalised meal & training plan",
+    "Body composition tracking",
+    "Pharmacy & supplement vouchers",
+    "Unlimited group classes at 1,200+ gyms",
+    "Priority support & rescheduling",
+  ],
+};
+
+// ============================================
+// SHARED COMPONENTS
+// ============================================
+const StatusBar = () => (
+  <div className="status-bar font-medium">
+    <span>9:41</span>
+    <span className="flex items-center gap-1.5">
+      <svg width="18" height="10" viewBox="0 0 18 10" fill="none"><rect x="0" y="2" width="3" height="6" rx="1" fill="currentColor"/><rect x="5" y="1" width="3" height="7" rx="1" fill="currentColor"/><rect x="10" y="0" width="3" height="8" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="8" rx="1" fill="currentColor" opacity="0.4"/></svg>
+      <svg width="14" height="10" viewBox="0 0 14 10" fill="none"><path d="M0.5 3.5C2.5 1.5 4.5 0.5 7 0.5C9.5 0.5 11.5 1.5 13.5 3.5" stroke="currentColor" strokeWidth="1" strokeLinecap="round"/><path d="M3 6C4.2 4.8 5.5 4.2 7 4.2C8.5 4.2 9.8 4.8 11 6" stroke="currentColor" strokeWidth="1" strokeLinecap="round"/><circle cx="7" cy="8.5" r="1" fill="currentColor"/></svg>
+      <span className="font-mono text-xs ml-1" style={{fontSize: '11px'}}>91</span>
+      <svg width="22" height="10" viewBox="0 0 22 10" fill="none"><rect x="0.5" y="0.5" width="18" height="9" rx="2" stroke="currentColor" fill="none"/><rect x="2" y="2" width="13" height="6" rx="1" fill="currentColor"/><rect x="19" y="3" width="2" height="4" rx="0.5" fill="currentColor"/></svg>
+    </span>
+  </div>
+);
+
+const TabBar = ({ active, onNavigate }) => (
+  <div className="tab-bar">
+    {[
+      { key: "home",     label: "Today",    Comp: Icon.Home },
+      { key: "workout",  label: "Train",    Comp: Icon.Activity },
+      { key: "meal",     label: "Nourish",  Comp: Icon.Meal },
+      { key: "progress", label: "Progress", Comp: Icon.Progress },
+      { key: "profile",  label: "Profile",  Comp: Icon.Profile },
+    ].map(t => (
+      <div key={t.key} className={`tab-btn ${active === t.key ? "active" : ""}`} onClick={() => onNavigate(t.key)}>
+        <t.Comp size={22} />
+        <span>{t.label}</span>
+      </div>
+    ))}
+  </div>
+);
+
+const ScreenHeader = ({ title, subtitle, onBack, right }) => (
+  <div className="px-6 pt-2 pb-4 flex items-center justify-between">
+    <div className="flex items-center gap-3">
+      {onBack && (
+        <button onClick={onBack} className="w-9 h-9 rounded-full flex items-center justify-center" style={{background: 'rgba(11,31,23,0.06)'}}>
+          <Icon.Chevron dir="left" size={16}/>
+        </button>
+      )}
+      <div>
+        {subtitle && <div className="font-mono text-[10px] uppercase tracking-widest" style={{color: 'var(--ink-300)'}}>{subtitle}</div>}
+        <div className="font-display text-2xl" style={{color: 'var(--ink-900)', letterSpacing: '-0.02em'}}>{title}</div>
+      </div>
+    </div>
+    {right}
+  </div>
+);
+
+// ============================================
+// SCREEN: SPLASH
+// ============================================
+const SplashScreen = ({ onContinue }) => {
+  useEffect(() => {
+    const t = setTimeout(() => onContinue(), 2200);
+    return () => clearTimeout(t);
+  }, []);
+
+  return (
+    <div className="splash-bg grain" style={{position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center'}}>
+      <StatusBar />
+      <div style={{flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', width: '100%'}}>
+        <div className="anim-scale-in" style={{textAlign: 'center'}}>
+          <div className="font-mono text-[10px] uppercase tracking-[0.4em] mb-3" style={{color: 'var(--emerald-700)'}}>Fitvora Elite</div>
+          <div className="font-display text-6xl font-medium" style={{color: 'var(--emerald-900)', letterSpacing: '-0.03em'}}>FITVORA</div>
+          <div className="mx-auto mt-4" style={{width: '40px', height: '2px', background: 'var(--emerald-500)'}}/>
+        </div>
+        <div className="anim-fade-up stagger-3 mt-12 text-center px-12">
+          <div className="font-display italic text-lg leading-snug" style={{color: 'var(--ink-700)'}}>
+            "Health is not an event.<br/>It is a system."
+          </div>
+        </div>
+      </div>
+      <div className="anim-fade-in stagger-5 pb-12 flex flex-col items-center gap-2">
+        <div className="flex gap-1.5">
+          <div className="w-1.5 h-1.5 rounded-full" style={{background: 'var(--emerald-500)', animation: 'pulse 1.4s infinite'}}/>
+          <div className="w-1.5 h-1.5 rounded-full" style={{background: 'var(--emerald-500)', animation: 'pulse 1.4s infinite 0.2s'}}/>
+          <div className="w-1.5 h-1.5 rounded-full" style={{background: 'var(--emerald-500)', animation: 'pulse 1.4s infinite 0.4s'}}/>
+        </div>
+        <div className="font-mono text-[10px] uppercase tracking-[0.3em] mt-3" style={{color: 'var(--ink-300)'}}>Loading your system</div>
+      </div>
+    </div>
+  );
+};
+
+// ============================================
+// SCREEN: ONBOARDING (single welcome screen for prototype)
+// ============================================
+const WelcomeScreen = ({ onContinue }) => (
+  <div className="splash-bg grain" style={{position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column'}}>
+    <StatusBar />
+    <div style={{flex: 1, padding: '24px', display: 'flex', flexDirection: 'column'}}>
+      <div className="anim-fade-up">
+        <div className="font-mono text-[10px] uppercase tracking-[0.3em] mb-2" style={{color: 'var(--emerald-700)'}}>Welcome back</div>
+        <div className="font-display text-4xl leading-tight" style={{color: 'var(--emerald-900)', letterSpacing: '-0.02em'}}>
+          Good morning,<br/>
+          <span className="italic">Aarav.</span>
+        </div>
+      </div>
+
+      <div className="mt-8 anim-fade-up stagger-2 card-soft p-5" style={{background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(20px)'}}>
+        <div className="flex items-center gap-3 mb-3">
+          <div className="live-dot"/>
+          <span className="font-mono text-[10px] uppercase tracking-widest" style={{color: 'var(--ink-500)'}}>Day 23 · Phase 2 Strength Build</span>
+        </div>
+        <div className="font-display text-lg leading-snug" style={{color: 'var(--ink-900)'}}>
+          You've dropped <span className="font-medium" style={{color: 'var(--emerald-700)'}}>5.2 kg</span> in 9 weeks. That's <span className="italic">consistency</span>, not luck.
+        </div>
+      </div>
+
+      <div className="mt-6 grid grid-cols-3 gap-3 anim-fade-up stagger-3">
+        {[
+          { label: "Today", val: "Push", sub: "52 min" },
+          { label: "Streak", val: "23", sub: "days" },
+          { label: "Next check", val: "T-4", sub: "days" },
+        ].map((s, i) => (
+          <div key={i} className="card-soft p-4">
+            <div className="font-mono text-[9px] uppercase tracking-widest mb-1" style={{color: 'var(--ink-300)'}}>{s.label}</div>
+            <div className="font-display text-2xl" style={{color: 'var(--ink-900)', letterSpacing: '-0.02em'}}>{s.val}</div>
+            <div className="text-xs mt-0.5" style={{color: 'var(--ink-500)'}}>{s.sub}</div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{flex: 1}}/>
+
+      <button onClick={onContinue} className="btn-primary anim-fade-up stagger-5 py-4 rounded-full flex items-center justify-center gap-2 mb-3">
+        <span className="font-medium">Enter today's system</span>
+        <Icon.Arrow size={16} stroke="currentColor"/>
+      </button>
+      <div className="text-center anim-fade-in stagger-6">
+        <span className="font-mono text-[10px] uppercase tracking-widest" style={{color: 'var(--ink-300)'}}>FE-1025689 · Member since Aug 2025</span>
+      </div>
+    </div>
+  </div>
+);
+
+// ============================================
+// SCREEN: HOME / TODAY
+// ============================================
+const HomeScreen = ({ onNavigate }) => {
+  const adherence = Math.round((todayMeals.filter(m=>m.status==="done").reduce((s,m)=>s+m.kcal,0) / dailyKcalGoal) * 100);
+
+  return (
+    <div style={{position: 'absolute', inset: 0, background: 'var(--bone)', overflowY: 'auto', overflowX: 'hidden'}} className="no-scrollbar">
+      <StatusBar />
+
+      {/* HERO */}
+      <div className="px-6 pt-2 pb-6">
+        <div className="flex items-center justify-between anim-fade-up">
+          <div>
+            <div className="font-mono text-[10px] uppercase tracking-widest mb-1" style={{color: 'var(--ink-300)'}}>Sunday · 17 May</div>
+            <div className="font-display text-2xl" style={{color: 'var(--ink-900)', letterSpacing: '-0.02em'}}>
+              Hello, <span className="italic">{userData.firstName}</span>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <button onClick={() => onNavigate("notifications")} className="w-10 h-10 rounded-full flex items-center justify-center" style={{background: 'rgba(11,31,23,0.06)'}}>
+              <Icon.Bell size={18}/>
+              <div className="absolute w-2 h-2 rounded-full" style={{background: 'var(--terracotta)', marginTop: -10, marginLeft: 10}}/>
+            </button>
+            <button onClick={() => onNavigate("profile")} className="w-10 h-10 rounded-full overflow-hidden img-placeholder-user flex items-center justify-center font-display font-medium text-white text-sm">A</button>
+          </div>
+        </div>
+      </div>
+
+      {/* HERO GREETING CARD */}
+      <div className="px-6 pb-5">
+        <div className="anim-fade-up stagger-1 hero-card grain rounded-3xl p-6 relative overflow-hidden" style={{minHeight: 200}}>
+          <div className="relative z-10">
+            <div className="flex items-center gap-2 mb-3">
+              <div className="live-dot"/>
+              <span className="font-mono text-[10px] uppercase tracking-widest" style={{color: 'rgba(255,255,255,0.7)'}}>Phase 2 · Day 23 / 84</span>
+            </div>
+            <div className="font-display text-2xl leading-snug mb-4" style={{letterSpacing: '-0.01em'}}>
+              You're <span className="italic">on pace.</span> Today is an <span className="font-medium" style={{color: 'var(--emerald-300)'}}>upper push</span> day.
+            </div>
+            <div className="flex items-end justify-between">
+              <div>
+                <div className="flex items-baseline gap-1">
+                  <span className="stat-num text-4xl">81.2</span>
+                  <span className="text-xs font-mono" style={{color: 'rgba(255,255,255,0.6)'}}>kg</span>
+                </div>
+                <div className="font-mono text-[10px] uppercase tracking-widest mt-1" style={{color: 'rgba(255,255,255,0.5)'}}>
+                  −5.2 from start
+                </div>
+              </div>
+              <button onClick={() => onNavigate("workout")} className="px-4 py-2.5 rounded-full text-xs font-medium flex items-center gap-2" style={{background: 'rgba(255,255,255,0.12)', backdropFilter: 'blur(10px)'}}>
+                Start session <Icon.Arrow size={14} stroke="white"/>
+              </button>
+            </div>
+          </div>
+          {/* Decorative arc */}
+          <svg className="absolute -bottom-8 -right-8 opacity-20" width="200" height="200" viewBox="0 0 200 200">
+            <circle cx="100" cy="100" r="80" stroke="white" strokeWidth="0.5" fill="none"/>
+            <circle cx="100" cy="100" r="60" stroke="white" strokeWidth="0.5" fill="none"/>
+            <circle cx="100" cy="100" r="40" stroke="white" strokeWidth="0.5" fill="none"/>
+          </svg>
+        </div>
+      </div>
+
+      {/* QUICK STATS GRID */}
+      <div className="px-6 pb-5 grid grid-cols-2 gap-3">
+        {[
+          { label: "BMI",         val: currentBMI, sub: "Normal range", trend: "down", anim: "stagger-2" },
+          { label: "Body fat",    val: userData.bodyFat + "%", sub: "−5.7% total", trend: "down", anim: "stagger-3" },
+          { label: "Today kcal",  val: consumedKcal, sub: `of ${dailyKcalGoal} goal`, trend: "flat", anim: "stagger-4" },
+          { label: "Streak",      val: "23", sub: "days clean", trend: "up", anim: "stagger-5" },
+        ].map((s, i) => (
+          <div key={i} className={`anim-fade-up ${s.anim} card-soft p-4`}>
+            <div className="flex items-start justify-between">
+              <div>
+                <div className="font-mono text-[10px] uppercase tracking-widest mb-1" style={{color: 'var(--ink-300)'}}>{s.label}</div>
+                <div className="stat-num text-3xl" style={{color: 'var(--ink-900)'}}>{s.val}</div>
+              </div>
+              <div className="w-6 h-6 rounded-full flex items-center justify-center" style={{background: s.trend === 'down' ? 'rgba(22,160,106,0.12)' : s.trend === 'up' ? 'rgba(22,160,106,0.12)' : 'rgba(11,31,23,0.06)'}}>
+                <Icon.Arrow size={12} stroke={s.trend === 'flat' ? 'var(--ink-500)' : 'var(--emerald-700)'} rotate={s.trend === 'down' ? 45 : s.trend === 'up' ? -45 : 0}/>
+              </div>
+            </div>
+            <div className="text-xs mt-1" style={{color: 'var(--ink-500)'}}>{s.sub}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* TODAY'S WORKOUT */}
+      <div className="px-6 pb-5">
+        <div className="flex items-center justify-between mb-3">
+          <div className="font-mono text-[10px] uppercase tracking-widest" style={{color: 'var(--ink-500)'}}>Today's session</div>
+          <button onClick={() => onNavigate("workout")} className="font-mono text-[10px] uppercase tracking-widest flex items-center gap-1" style={{color: 'var(--ink-700)'}}>
+            View all <Icon.Chevron size={10} dir="right"/>
+          </button>
+        </div>
+        <div onClick={() => onNavigate("workout")} className="anim-fade-up stagger-6 card-soft overflow-hidden cursor-pointer">
+          <div className="p-5 flex gap-4">
+            <div className="w-20 h-20 rounded-2xl img-placeholder-workout flex items-center justify-center relative overflow-hidden">
+              <Icon.Activity size={32} stroke="white"/>
+              <div className="absolute bottom-1.5 left-1.5 right-1.5 h-0.5 rounded-full" style={{background: 'rgba(255,255,255,0.25)'}}>
+                <div style={{width: '0%', background: 'var(--emerald-300)', height: '100%', borderRadius: '99px'}}/>
+              </div>
+            </div>
+            <div className="flex-1">
+              <div className="font-mono text-[9px] uppercase tracking-widest mb-1" style={{color: 'var(--emerald-700)'}}>Phase 2 · Day 23</div>
+              <div className="font-display text-lg leading-tight mb-1" style={{color: 'var(--ink-900)'}}>Upper Body — Push</div>
+              <div className="flex items-center gap-3 text-xs" style={{color: 'var(--ink-500)'}}>
+                <span className="flex items-center gap-1"><Icon.Clock size={12}/> 52 min</span>
+                <span className="flex items-center gap-1"><Icon.Flame size={12}/> ~380 kcal</span>
+                <span>7 exercises</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* TODAY'S MEALS */}
+      <div className="px-6 pb-5">
+        <div className="flex items-center justify-between mb-3">
+          <div className="font-mono text-[10px] uppercase tracking-widest" style={{color: 'var(--ink-500)'}}>Today's plate</div>
+          <button onClick={() => onNavigate("meal")} className="font-mono text-[10px] uppercase tracking-widest flex items-center gap-1" style={{color: 'var(--ink-700)'}}>
+            Full plan <Icon.Chevron size={10} dir="right"/>
+          </button>
+        </div>
+        <div className="anim-fade-up stagger-7 card-soft p-5">
+          {/* Calorie ring */}
+          <div className="flex items-center gap-4 mb-4">
+            <div className="relative" style={{width: 64, height: 64}}>
+              <svg className="progress-ring" width="64" height="64">
+                <circle cx="32" cy="32" r="28" stroke="rgba(11,31,23,0.08)" strokeWidth="4" fill="none"/>
+                <circle cx="32" cy="32" r="28" stroke="var(--emerald-700)" strokeWidth="4" fill="none"
+                  strokeDasharray={2 * Math.PI * 28}
+                  strokeDashoffset={2 * Math.PI * 28 * (1 - consumedKcal/dailyKcalGoal)}
+                  strokeLinecap="round"/>
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <div className="stat-num text-sm leading-none">{consumedKcal}</div>
+                <div className="font-mono text-[8px] mt-0.5" style={{color: 'var(--ink-300)'}}>/{dailyKcalGoal}</div>
+              </div>
+            </div>
+            <div className="flex-1">
+              <div className="font-display text-base mb-1" style={{color: 'var(--ink-900)'}}>{Math.round((consumedKcal/dailyKcalGoal)*100)}% of daily target</div>
+              <div className="text-xs" style={{color: 'var(--ink-500)'}}>Lunch coming up at 1:30 PM</div>
+            </div>
+          </div>
+
+          {/* Macros */}
+          <div className="grid grid-cols-3 gap-3 mb-4">
+            {[
+              { label: "Protein", current: 46, total: 140, color: "var(--emerald-700)" },
+              { label: "Carbs",   current: 60, total: 200, color: "var(--gold)" },
+              { label: "Fat",     current: 28, total: 70,  color: "var(--terracotta)" },
+            ].map((m, i) => (
+              <div key={i}>
+                <div className="font-mono text-[9px] uppercase tracking-widest mb-1" style={{color: 'var(--ink-300)'}}>{m.label}</div>
+                <div className="stat-num text-lg leading-none" style={{color: 'var(--ink-900)'}}>{m.current}<span className="text-xs" style={{color: 'var(--ink-300)'}}>/{m.total}g</span></div>
+                <div className="h-1 rounded-full mt-1.5" style={{background: 'rgba(11,31,23,0.06)'}}>
+                  <div style={{width: `${(m.current/m.total)*100}%`, background: m.color, height: '100%', borderRadius: 99}}/>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="h-px" style={{background: 'rgba(11,31,23,0.06)'}}/>
+
+          <div className="pt-3 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl img-placeholder-meal flex items-center justify-center">
+              <Icon.Meal size={16} stroke="var(--ink-700)"/>
+            </div>
+            <div className="flex-1">
+              <div className="font-mono text-[9px] uppercase tracking-widest" style={{color: 'var(--emerald-700)'}}>Next · 13:30</div>
+              <div className="text-sm font-medium" style={{color: 'var(--ink-900)'}}>Brown rice, dal, grilled chicken</div>
+            </div>
+            <span className="stat-num text-base" style={{color: 'var(--ink-900)'}}>620<span className="text-[10px]" style={{color: 'var(--ink-300)'}}> kcal</span></span>
+          </div>
+        </div>
+      </div>
+
+      {/* HABITS WEEK */}
+      <div className="px-6 pb-5">
+        <div className="font-mono text-[10px] uppercase tracking-widest mb-3" style={{color: 'var(--ink-500)'}}>This week's habits</div>
+        <div className="grid grid-cols-2 gap-3">
+          {habits.map((h, i) => (
+            <div key={h.id} className={`anim-fade-up card-soft p-4`} style={{animationDelay: `${0.4 + i*0.05}s`}}>
+              <div className="font-mono text-[9px] uppercase tracking-widest mb-2" style={{color: 'var(--ink-300)'}}>{h.name}</div>
+              <div className="flex gap-1 mb-1.5">
+                {Array.from({length: h.target}).map((_, j) => (
+                  <div key={j} style={{
+                    flex: 1, height: 6, borderRadius: 99,
+                    background: j < h.done ? 'var(--emerald-500)' : 'rgba(11,31,23,0.08)'
+                  }}/>
+                ))}
+              </div>
+              <div className="text-xs" style={{color: 'var(--ink-500)'}}>{h.done}/{h.target} this week</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* COACH NOTE */}
+      <div className="px-6 pb-6">
+        <div className="card-soft p-5 relative overflow-hidden" style={{background: 'linear-gradient(135deg, #FAF8F3 0%, #EDE8DD 100%)'}}>
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-full img-placeholder-user flex items-center justify-center font-display font-medium text-white text-sm flex-shrink-0">R</div>
+            <div className="flex-1">
+              <div className="flex items-center gap-2 mb-1">
+                <div className="text-sm font-medium" style={{color: 'var(--ink-900)'}}>Coach Reshma</div>
+                <span className="font-mono text-[9px] uppercase tracking-widest px-1.5 py-0.5 rounded" style={{background: 'var(--emerald-100)', color: 'var(--emerald-700)'}}>Live</span>
+              </div>
+              <div className="text-xs leading-relaxed font-display italic" style={{color: 'var(--ink-700)'}}>
+                "Hydration was below target Wed–Fri. Carry the 1L bottle to office this week — habit follows trigger."
+              </div>
+              <button className="mt-3 font-mono text-[10px] uppercase tracking-widest flex items-center gap-1" style={{color: 'var(--emerald-700)'}}>
+                Reply to Reshma <Icon.Arrow size={10} stroke="var(--emerald-700)"/>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style={{height: 100}}/>
+      <TabBar active="home" onNavigate={onNavigate}/>
+    </div>
+  );
+};
+
+// ============================================
+// SCREEN: WORKOUT DETAIL
+// ============================================
+const WorkoutScreen = ({ onNavigate }) => {
+  const [activeDay, setActiveDay] = useState(2); // index
+  const [started, setStarted] = useState(false);
+
+  const days = [
+    { d: "Fri", n: "16", label: "Pull" },
+    { d: "Sat", n: "17", label: "Rest" },
+    { d: "Sun", n: "17", label: "Push", today: true },
+    { d: "Mon", n: "18", label: "Legs" },
+    { d: "Tue", n: "19", label: "Rest" },
+    { d: "Wed", n: "20", label: "Pull" },
+    { d: "Thu", n: "21", label: "Cardio" },
+  ];
+
+  return (
+    <div style={{position: 'absolute', inset: 0, background: 'var(--bone)', overflowY: 'auto', overflowX: 'hidden'}} className="no-scrollbar">
+      <StatusBar />
+      <ScreenHeader
+        title="Train"
+        subtitle="Phase 2 · Strength Build"
+        onBack={() => onNavigate("home")}
+        right={<button className="w-9 h-9 rounded-full flex items-center justify-center" style={{background: 'rgba(11,31,23,0.06)'}}><Icon.Calendar size={16}/></button>}
+      />
+
+      {/* WEEK STRIP */}
+      <div className="px-6 mb-5">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-1 px-1">
+          {days.map((d, i) => (
+            <div key={i} onClick={() => setActiveDay(i)} className={`day-chip ${activeDay === i ? "active" : ""} anim-fade-up`} style={{animationDelay: `${i*0.03}s`, position: 'relative'}}>
+              <span className="font-mono text-[9px] uppercase tracking-wider">{d.d}</span>
+              <span className="font-display text-base">{d.n}</span>
+              {d.today && <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full" style={{background: activeDay === i ? 'var(--emerald-300)' : 'var(--emerald-500)'}}/>}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* WORKOUT HEADER CARD */}
+      <div className="px-6 mb-5">
+        <div className="anim-fade-up stagger-2 hero-card grain rounded-3xl p-6 relative overflow-hidden">
+          <div className="flex items-start justify-between mb-4">
+            <div>
+              <div className="font-mono text-[10px] uppercase tracking-widest mb-1" style={{color: 'rgba(255,255,255,0.6)'}}>Today · 52 min · Moderate</div>
+              <div className="font-display text-3xl leading-tight" style={{letterSpacing: '-0.02em'}}>
+                Upper Body<br/><span className="italic" style={{color: 'var(--emerald-300)'}}>Push</span>
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="stat-num text-3xl">7</div>
+              <div className="font-mono text-[9px] uppercase tracking-widest" style={{color: 'rgba(255,255,255,0.6)'}}>moves</div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4 pt-4 border-t" style={{borderColor: 'rgba(255,255,255,0.12)'}}>
+            <div>
+              <div className="font-mono text-[9px] uppercase tracking-widest" style={{color: 'rgba(255,255,255,0.5)'}}>Est. burn</div>
+              <div className="stat-num text-lg mt-0.5">380 <span className="text-[10px] font-mono" style={{color: 'rgba(255,255,255,0.5)'}}>kcal</span></div>
+            </div>
+            <div className="w-px h-8" style={{background: 'rgba(255,255,255,0.15)'}}/>
+            <div>
+              <div className="font-mono text-[9px] uppercase tracking-widest" style={{color: 'rgba(255,255,255,0.5)'}}>Volume</div>
+              <div className="stat-num text-lg mt-0.5">18 <span className="text-[10px] font-mono" style={{color: 'rgba(255,255,255,0.5)'}}>sets</span></div>
+            </div>
+            <div className="w-px h-8" style={{background: 'rgba(255,255,255,0.15)'}}/>
+            <div>
+              <div className="font-mono text-[9px] uppercase tracking-widest" style={{color: 'rgba(255,255,255,0.5)'}}>RPE target</div>
+              <div className="stat-num text-lg mt-0.5">7<span className="text-[10px] font-mono" style={{color: 'rgba(255,255,255,0.5)'}}>/10</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* EXERCISE LIST */}
+      <div className="px-6 mb-5">
+        <div className="flex items-center justify-between mb-3">
+          <div className="font-mono text-[10px] uppercase tracking-widest" style={{color: 'var(--ink-500)'}}>Exercise sequence</div>
+          <div className="font-mono text-[10px] uppercase tracking-widest" style={{color: 'var(--ink-500)'}}>Tap to expand</div>
+        </div>
+        <div className="space-y-2">
+          {todayWorkout.exercises.map((e, i) => (
+            <div key={i} className="anim-fade-up card-soft p-4 flex items-center gap-4" style={{animationDelay: `${0.2 + i*0.04}s`}}>
+              <div className="w-9 h-9 rounded-xl exercise-thumb flex items-center justify-center">
+                <span className="font-display text-sm font-medium" style={{color: 'var(--emerald-700)'}}>{String(i+1).padStart(2,'0')}</span>
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-sm font-medium leading-tight" style={{color: 'var(--ink-900)'}}>{e.name}</div>
+                <div className="flex items-center gap-2 mt-0.5">
+                  <span className="font-mono text-[10px] uppercase tracking-wide" style={{color: 'var(--ink-300)'}}>{e.muscle}</span>
+                  <span className="w-0.5 h-0.5 rounded-full" style={{background: 'var(--ink-300)'}}/>
+                  <span className="text-xs" style={{color: 'var(--ink-500)'}}>{e.note}</span>
+                </div>
+              </div>
+              <div className="text-right flex-shrink-0">
+                <div className="stat-num text-sm" style={{color: 'var(--ink-900)'}}>{e.sets}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* GYM INFO */}
+      <div className="px-6 mb-5">
+        <div className="font-mono text-[10px] uppercase tracking-widest mb-3" style={{color: 'var(--ink-500)'}}>Your linked gym</div>
+        <div className="card-soft p-5 flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl flex items-center justify-center img-placeholder-workout">
+            <span className="font-display text-white font-medium">FM</span>
+          </div>
+          <div className="flex-1">
+            <div className="text-sm font-medium" style={{color: 'var(--ink-900)'}}>Fit Max Fitness Club</div>
+            <div className="flex items-center gap-1 mt-0.5">
+              <Icon.MapPin size={11} stroke="var(--ink-300)"/>
+              <span className="text-xs" style={{color: 'var(--ink-500)'}}>Panampilly Nagar, Kochi · 2.4 km</span>
+            </div>
+          </div>
+          <button className="px-3 py-2 rounded-full font-mono text-[10px] uppercase tracking-widest" style={{background: 'rgba(11,31,23,0.06)', color: 'var(--ink-700)'}}>Route</button>
+        </div>
+      </div>
+
+      {/* START BUTTON */}
+      <div className="px-6 mb-6">
+        <button onClick={() => setStarted(!started)} className={`btn-primary py-4 w-full rounded-full flex items-center justify-center gap-2 ${started ? 'opacity-90' : ''}`}>
+          <span className="font-medium">{started ? "Resume session" : "Start session"}</span>
+          <Icon.Arrow size={16} stroke="currentColor"/>
+        </button>
+        <div className="text-center mt-3 font-mono text-[9px] uppercase tracking-widest" style={{color: 'var(--ink-300)'}}>Workout will sync to Coach Reshma on completion</div>
+      </div>
+
+      <div style={{height: 100}}/>
+      <TabBar active="workout" onNavigate={onNavigate}/>
+    </div>
+  );
+};
+
+// ============================================
+// SCREEN: MEAL PLAN
+// ============================================
+const MealScreen = ({ onNavigate }) => {
+  const [filter, setFilter] = useState("today");
+  return (
+    <div style={{position: 'absolute', inset: 0, background: 'var(--bone)', overflowY: 'auto', overflowX: 'hidden'}} className="no-scrollbar">
+      <StatusBar />
+      <ScreenHeader
+        title="Nourish"
+        subtitle="Phase 2 · Week 9 of 12"
+        onBack={() => onNavigate("home")}
+        right={<button className="w-9 h-9 rounded-full flex items-center justify-center" style={{background: 'rgba(11,31,23,0.06)'}}><Icon.Calendar size={16}/></button>}
+      />
+
+      {/* SUMMARY */}
+      <div className="px-6 mb-5">
+        <div className="anim-fade-up card-soft p-5" style={{background: 'linear-gradient(135deg, #FAF8F3 0%, #EDE8DD 100%)'}}>
+          <div className="flex items-end justify-between mb-4">
+            <div>
+              <div className="font-mono text-[10px] uppercase tracking-widest mb-1" style={{color: 'var(--ink-500)'}}>Today's intake</div>
+              <div className="flex items-baseline gap-1">
+                <span className="stat-num text-5xl" style={{color: 'var(--ink-900)'}}>{consumedKcal}</span>
+                <span className="font-mono text-xs" style={{color: 'var(--ink-500)'}}>/ {dailyKcalGoal} kcal</span>
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="font-mono text-[10px] uppercase tracking-widest mb-1" style={{color: 'var(--ink-500)'}}>Remaining</div>
+              <div className="stat-num text-2xl" style={{color: 'var(--emerald-700)'}}>{dailyKcalGoal - consumedKcal}</div>
+            </div>
+          </div>
+          <div className="h-2 rounded-full overflow-hidden" style={{background: 'rgba(11,31,23,0.06)'}}>
+            <div style={{width: `${(consumedKcal/dailyKcalGoal)*100}%`, background: 'linear-gradient(90deg, var(--emerald-500), var(--emerald-700))', height: '100%', borderRadius: 99}}/>
+          </div>
+          <div className="grid grid-cols-3 gap-3 mt-4 pt-4 border-t" style={{borderColor: 'rgba(11,31,23,0.06)'}}>
+            {[
+              { label: "Protein", val: 46, goal: 140, color: "var(--emerald-700)" },
+              { label: "Carbs",   val: 60, goal: 200, color: "var(--gold)" },
+              { label: "Fat",     val: 28, goal: 70,  color: "var(--terracotta)" },
+            ].map((m, i) => (
+              <div key={i}>
+                <div className="flex items-center gap-1.5 mb-1">
+                  <div className="w-2 h-2 rounded-full" style={{background: m.color}}/>
+                  <span className="font-mono text-[9px] uppercase tracking-widest" style={{color: 'var(--ink-500)'}}>{m.label}</span>
+                </div>
+                <div className="stat-num text-lg" style={{color: 'var(--ink-900)'}}>{m.val}<span className="text-xs" style={{color: 'var(--ink-300)'}}>/{m.goal}g</span></div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* FILTER PILLS */}
+      <div className="px-6 mb-4">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar">
+          {["today", "tomorrow", "week 9", "library"].map(t => (
+            <div key={t} onClick={() => setFilter(t)} className={`tab-pill ${filter === t ? "active" : ""}`} style={{textTransform: 'capitalize'}}>{t}</div>
+          ))}
+        </div>
+      </div>
+
+      {/* MEAL CARDS */}
+      <div className="px-6 mb-5 space-y-3">
+        {todayMeals.map((m, i) => {
+          const statusColor = m.status === "done" ? "var(--emerald-700)" : m.status === "active" ? "var(--terracotta)" : "var(--ink-300)";
+          const statusBg = m.status === "done" ? "rgba(22,160,106,0.10)" : m.status === "active" ? "rgba(196,107,74,0.10)" : "rgba(11,31,23,0.04)";
+          return (
+            <div key={m.id} className="anim-fade-up card-soft overflow-hidden" style={{animationDelay: `${i*0.05}s`}}>
+              <div className="p-4 flex gap-3">
+                <div className="w-16 h-16 rounded-2xl img-placeholder-meal flex-shrink-0 flex items-center justify-center relative">
+                  <Icon.Meal size={22} stroke="var(--ink-700)"/>
+                  {m.status === "done" && (
+                    <div className="absolute -top-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center" style={{background: 'var(--emerald-700)'}}>
+                      <Icon.Check size={12} stroke="white"/>
+                    </div>
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="font-mono text-[10px] uppercase tracking-widest" style={{color: statusColor, background: statusBg, padding: '2px 8px', borderRadius: 99}}>{m.time}</span>
+                    <span className="font-mono text-[10px] uppercase tracking-widest" style={{color: 'var(--ink-300)'}}>{m.name}</span>
+                  </div>
+                  <div className="text-sm font-medium leading-tight mb-1" style={{color: 'var(--ink-900)'}}>{m.title}</div>
+                  <div className="flex gap-3 text-[11px]" style={{color: 'var(--ink-500)'}}>
+                    <span>P {m.protein}g</span>
+                    <span>C {m.carbs}g</span>
+                    <span>F {m.fat}g</span>
+                  </div>
+                </div>
+                <div className="text-right flex-shrink-0">
+                  <div className="stat-num text-lg" style={{color: 'var(--ink-900)'}}>{m.kcal}</div>
+                  <div className="font-mono text-[9px] uppercase tracking-widest" style={{color: 'var(--ink-300)'}}>kcal</div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* NUTRITIONIST NOTE */}
+      <div className="px-6 mb-6">
+        <div className="card-soft p-5">
+          <div className="flex items-center gap-2 mb-2">
+            <Icon.Sparkle size={14} stroke="var(--emerald-700)"/>
+            <span className="font-mono text-[10px] uppercase tracking-widest" style={{color: 'var(--emerald-700)'}}>Note from your nutritionist</span>
+          </div>
+          <div className="text-sm leading-relaxed font-display italic" style={{color: 'var(--ink-700)'}}>
+            "We're easing carbs back up this week to support strength sessions. Swap white rice for brown wherever possible, and front-load protein at breakfast — it sets the tone for the day."
+          </div>
+        </div>
+      </div>
+
+      <div style={{height: 100}}/>
+      <TabBar active="meal" onNavigate={onNavigate}/>
+    </div>
+  );
+};
+
+// ============================================
+// SCREEN: PROGRESS
+// ============================================
+const ProgressScreen = ({ onNavigate }) => {
+  const [metric, setMetric] = useState("weight");
+  const maxV = Math.max(...weightHistory.map(d => d.val));
+  const minV = Math.min(...weightHistory.map(d => d.val));
+  const range = maxV - minV || 1;
+
+  return (
+    <div style={{position: 'absolute', inset: 0, background: 'var(--bone)', overflowY: 'auto', overflowX: 'hidden'}} className="no-scrollbar">
+      <StatusBar />
+      <ScreenHeader
+        title="Progress"
+        subtitle="9 weeks in"
+        onBack={() => onNavigate("home")}
+        right={<button className="w-9 h-9 rounded-full flex items-center justify-center" style={{background: 'rgba(11,31,23,0.06)'}}><Icon.Camera size={16}/></button>}
+      />
+
+      {/* TRANSFORMATION BANNER */}
+      <div className="px-6 mb-5">
+        <div className="anim-fade-up hero-card grain rounded-3xl p-6 relative overflow-hidden">
+          <div className="font-mono text-[10px] uppercase tracking-widest mb-1" style={{color: 'rgba(255,255,255,0.6)'}}>Transformation since Aug 18</div>
+          <div className="flex items-end justify-between">
+            <div>
+              <div className="font-display text-5xl leading-none" style={{letterSpacing: '-0.03em'}}>−5.2<span className="text-2xl font-mono" style={{color: 'rgba(255,255,255,0.6)'}}> kg</span></div>
+              <div className="font-mono text-[10px] uppercase tracking-widest mt-2" style={{color: 'var(--emerald-300)'}}>Body fat −5.7% · Lean mass +1.4 kg</div>
+            </div>
+            {/* Mini progress arc */}
+            <div className="relative" style={{width: 70, height: 70}}>
+              <svg className="progress-ring" width="70" height="70">
+                <circle cx="35" cy="35" r="30" stroke="rgba(255,255,255,0.15)" strokeWidth="3" fill="none"/>
+                <circle cx="35" cy="35" r="30" stroke="var(--emerald-300)" strokeWidth="3" fill="none"
+                  strokeDasharray={2 * Math.PI * 30}
+                  strokeDashoffset={2 * Math.PI * 30 * (1 - 0.42)}
+                  strokeLinecap="round"/>
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="stat-num text-base">42%</span>
+                <span className="font-mono text-[8px]" style={{color: 'rgba(255,255,255,0.5)'}}>to goal</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* METRIC TABS */}
+      <div className="px-6 mb-3">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar">
+          {[
+            { k: "weight",  l: "Weight" },
+            { k: "bodyfat", l: "Body fat" },
+            { k: "muscle",  l: "Lean mass" },
+            { k: "bmi",     l: "BMI" },
+          ].map(t => (
+            <div key={t.k} onClick={() => setMetric(t.k)} className={`tab-pill ${metric === t.k ? "active" : ""}`}>{t.l}</div>
+          ))}
+        </div>
+      </div>
+
+      {/* CHART */}
+      <div className="px-6 mb-5">
+        <div className="card-soft p-5">
+          <div className="flex items-end justify-between mb-1">
+            <div>
+              <div className="flex items-baseline gap-1">
+                <span className="stat-num text-3xl" style={{color: 'var(--ink-900)'}}>81.2</span>
+                <span className="font-mono text-xs" style={{color: 'var(--ink-500)'}}>kg current</span>
+              </div>
+              <div className="font-mono text-[10px] uppercase tracking-widest mt-1" style={{color: 'var(--emerald-700)'}}>↓ −0.7 kg this week</div>
+            </div>
+            <div className="text-right">
+              <div className="font-mono text-[10px] uppercase tracking-widest" style={{color: 'var(--ink-300)'}}>Target</div>
+              <div className="stat-num text-lg" style={{color: 'var(--ink-900)'}}>74.0 kg</div>
+            </div>
+          </div>
+
+          <div className="mt-5 relative" style={{height: 160}}>
+            <svg viewBox="0 0 320 160" width="100%" height="160" preserveAspectRatio="none">
+              {/* horizontal grid */}
+              {[0, 1, 2, 3].map(i => (
+                <line key={i} x1="0" x2="320" y1={i*40+20} y2={i*40+20} stroke="rgba(11,31,23,0.06)" strokeDasharray="2 4"/>
+              ))}
+              {/* Goal line */}
+              <line x1="0" x2="320" y1={140} y2={140} stroke="var(--emerald-500)" strokeDasharray="3 3" strokeWidth="1"/>
+              <text x="320" y={136} fontSize="8" fill="var(--emerald-700)" textAnchor="end" fontFamily="JetBrains Mono">GOAL 74kg</text>
+
+              {/* Area fill */}
+              <path d={
+                "M " + weightHistory.map((d, i) => {
+                  const x = (i / (weightHistory.length-1)) * 320;
+                  const y = 20 + ((maxV - d.val) / range) * 100;
+                  return `${x},${y}`;
+                }).join(" L ") + ` L 320,160 L 0,160 Z`
+              } fill="url(#grad)" opacity="0.3"/>
+
+              <defs>
+                <linearGradient id="grad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--emerald-500)"/>
+                  <stop offset="100%" stopColor="var(--emerald-500)" stopOpacity="0"/>
+                </linearGradient>
+              </defs>
+
+              {/* Line */}
+              <path d={
+                "M " + weightHistory.map((d, i) => {
+                  const x = (i / (weightHistory.length-1)) * 320;
+                  const y = 20 + ((maxV - d.val) / range) * 100;
+                  return `${x},${y}`;
+                }).join(" L ")
+              } stroke="var(--emerald-700)" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+
+              {/* Points */}
+              {weightHistory.map((d, i) => {
+                const x = (i / (weightHistory.length-1)) * 320;
+                const y = 20 + ((maxV - d.val) / range) * 100;
+                const isLast = i === weightHistory.length - 1;
+                return (
+                  <g key={i}>
+                    <circle cx={x} cy={y} r={isLast ? 5 : 2.5} fill={isLast ? "var(--emerald-700)" : "white"} stroke="var(--emerald-700)" strokeWidth={isLast ? 0 : 2}/>
+                    {isLast && (
+                      <>
+                        <circle cx={x} cy={y} r="9" fill="var(--emerald-500)" opacity="0.2"/>
+                        <text x={x-22} y={y-12} fontSize="9" fill="var(--ink-900)" fontFamily="Fraunces" fontWeight="500">81.2 kg</text>
+                      </>
+                    )}
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+          <div className="flex justify-between mt-2">
+            {weightHistory.map((d, i) => (
+              <span key={i} className="font-mono text-[9px]" style={{color: 'var(--ink-300)'}}>{d.week}</span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* BODY COMPOSITION */}
+      <div className="px-6 mb-5">
+        <div className="font-mono text-[10px] uppercase tracking-widest mb-3" style={{color: 'var(--ink-500)'}}>Body composition</div>
+        <div className="card-soft p-5 flex gap-5">
+          {/* Body silhouette */}
+          <div className="flex-shrink-0">
+            <svg width="80" height="160" viewBox="0 0 80 160" className="body-silhouette">
+              {/* head */}
+              <circle cx="40" cy="14" r="11" fill="rgba(22,160,106,0.15)" stroke="var(--emerald-700)" strokeWidth="1"/>
+              {/* torso */}
+              <path d="M 28 28 L 52 28 L 56 38 L 58 60 L 56 80 L 50 88 L 30 88 L 24 80 L 22 60 L 24 38 Z" fill="rgba(22,160,106,0.25)" stroke="var(--emerald-700)" strokeWidth="1"/>
+              {/* arms */}
+              <path d="M 22 38 L 14 60 L 12 80 L 14 82 L 18 78 L 22 58 Z" fill="rgba(22,160,106,0.15)" stroke="var(--emerald-700)" strokeWidth="1"/>
+              <path d="M 58 38 L 66 60 L 68 80 L 66 82 L 62 78 L 58 58 Z" fill="rgba(22,160,106,0.15)" stroke="var(--emerald-700)" strokeWidth="1"/>
+              {/* hips */}
+              <path d="M 30 88 L 50 88 L 52 100 L 48 102 L 32 102 L 28 100 Z" fill="rgba(22,160,106,0.20)" stroke="var(--emerald-700)" strokeWidth="1"/>
+              {/* legs */}
+              <path d="M 32 102 L 30 145 L 36 150 L 38 145 L 39 102 Z" fill="rgba(22,160,106,0.15)" stroke="var(--emerald-700)" strokeWidth="1"/>
+              <path d="M 48 102 L 50 145 L 44 150 L 42 145 L 41 102 Z" fill="rgba(22,160,106,0.15)" stroke="var(--emerald-700)" strokeWidth="1"/>
+            </svg>
+          </div>
+          <div className="flex-1 space-y-3">
+            {[
+              { k: "Weight",     v: "81.2 kg", s: "−5.2 kg", c: "var(--emerald-700)" },
+              { k: "Body fat",   v: "22.4 %",  s: "−5.7 %",  c: "var(--emerald-700)" },
+              { k: "Lean mass",  v: "63.0 kg", s: "+1.4 kg", c: "var(--emerald-700)" },
+              { k: "BMR",        v: "1842 kcal", s: "+38 kcal", c: "var(--emerald-700)" },
+            ].map((m, i) => (
+              <div key={i} className="flex items-center justify-between pb-2 border-b last:border-0" style={{borderColor: 'rgba(11,31,23,0.05)'}}>
+                <div>
+                  <div className="font-mono text-[9px] uppercase tracking-widest mb-0.5" style={{color: 'var(--ink-300)'}}>{m.k}</div>
+                  <div className="stat-num text-base" style={{color: 'var(--ink-900)'}}>{m.v}</div>
+                </div>
+                <div className="font-mono text-[10px]" style={{color: m.c}}>{m.s}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* PROGRESS PHOTOS */}
+      <div className="px-6 mb-5">
+        <div className="flex items-center justify-between mb-3">
+          <div className="font-mono text-[10px] uppercase tracking-widest" style={{color: 'var(--ink-500)'}}>Progress photos</div>
+          <button className="font-mono text-[10px] uppercase tracking-widest flex items-center gap-1" style={{color: 'var(--ink-700)'}}>
+            Add new <Icon.Plus size={10}/>
+          </button>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          {[
+            { label: "Week 1", date: "Aug 18", v: 86.4 },
+            { label: "Week 5", date: "Sep 15", v: 83.9 },
+            { label: "Week 9", date: "Oct 13", v: 81.2 },
+          ].map((p, i) => (
+            <div key={i} className="card-soft overflow-hidden aspect-[3/4] relative" style={{padding: 0}}>
+              <div className="absolute inset-0 img-placeholder-workout opacity-70"/>
+              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"/>
+              <div className="absolute bottom-0 left-0 right-0 p-2 text-white">
+                <div className="font-mono text-[8px] uppercase tracking-widest opacity-70">{p.label}</div>
+                <div className="font-display text-sm">{p.v} <span className="text-[9px] font-mono">kg</span></div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* MILESTONES */}
+      <div className="px-6 mb-6">
+        <div className="font-mono text-[10px] uppercase tracking-widest mb-3" style={{color: 'var(--ink-500)'}}>Transformation milestones</div>
+        <div className="card-soft p-5">
+          {milestones.map((m, i) => (
+            <div key={i} className="flex items-center gap-3 relative pb-4 last:pb-0">
+              {i < milestones.length - 1 && (
+                <div className="absolute left-[11px] top-6 bottom-0 w-px" style={{background: 'rgba(11,31,23,0.08)'}}/>
+              )}
+              <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 z-10 ${m.current ? 'ring-2' : ''}`}
+                style={{
+                  background: m.done ? 'var(--emerald-700)' : 'var(--paper-2)',
+                  outline: m.current ? '3px solid var(--emerald-100)' : 'none'
+                }}>
+                {m.done && <Icon.Check size={12} stroke="white"/>}
+              </div>
+              <div className="flex-1">
+                <div className="text-sm" style={{color: m.done ? 'var(--ink-900)' : 'var(--ink-500)', fontWeight: m.current ? 500 : 400}}>{m.label}</div>
+                <div className="font-mono text-[10px] uppercase tracking-widest" style={{color: 'var(--ink-300)'}}>Week {m.week}</div>
+              </div>
+              {m.current && (
+                <span className="font-mono text-[9px] uppercase tracking-widest px-2 py-0.5 rounded" style={{background: 'var(--emerald-100)', color: 'var(--emerald-700)'}}>You're here</span>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div style={{height: 100}}/>
+      <TabBar active="progress" onNavigate={onNavigate}/>
+    </div>
+  );
+};
+
+// ============================================
+// SCREEN: PROFILE
+// ============================================
+const ProfileScreen = ({ onNavigate }) => (
+  <div style={{position: 'absolute', inset: 0, background: 'var(--bone)', overflowY: 'auto', overflowX: 'hidden'}} className="no-scrollbar">
+    <StatusBar />
+    <ScreenHeader
+      title="Profile"
+      onBack={() => onNavigate("home")}
+      right={<button className="w-9 h-9 rounded-full flex items-center justify-center" style={{background: 'rgba(11,31,23,0.06)'}}><Icon.Settings size={16}/></button>}
+    />
+
+    {/* PROFILE CARD */}
+    <div className="px-6 mb-5">
+      <div className="anim-fade-up flex flex-col items-center text-center">
+        <div className="w-24 h-24 rounded-full img-placeholder-user flex items-center justify-center font-display font-medium text-white text-3xl mb-3" style={{boxShadow: 'var(--shadow-med)'}}>A</div>
+        <div className="font-display text-2xl" style={{color: 'var(--ink-900)', letterSpacing: '-0.02em'}}>{userData.name}</div>
+        <div className="font-mono text-[10px] uppercase tracking-widest mt-1" style={{color: 'var(--ink-500)'}}>{userData.id} · Elite member</div>
+        <div className="flex items-center gap-1.5 mt-2">
+          <Icon.MapPin size={11} stroke="var(--ink-500)"/>
+          <span className="text-xs" style={{color: 'var(--ink-500)'}}>{userData.city}, India · Joined {userData.joinDate}</span>
+        </div>
+      </div>
+    </div>
+
+    {/* QUICK METRICS */}
+    <div className="px-6 mb-5">
+      <div className="card-soft p-5 grid grid-cols-3 divide-x" style={{borderColor: 'rgba(11,31,23,0.06)'}}>
+        {[
+          { k: "Height", v: userData.height, u: "cm" },
+          { k: "Weight", v: userData.currentWeight, u: "kg" },
+          { k: "BMI",    v: currentBMI, u: "" },
+        ].map((s, i) => (
+          <div key={i} className="text-center px-2" style={{borderColor: 'rgba(11,31,23,0.06)'}}>
+            <div className="stat-num text-2xl" style={{color: 'var(--ink-900)'}}>{s.v}</div>
+            <div className="font-mono text-[9px] uppercase tracking-widest mt-0.5" style={{color: 'var(--ink-500)'}}>{s.k} {s.u && `(${s.u})`}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    {/* COACH */}
+    <div className="px-6 mb-5">
+      <div className="font-mono text-[10px] uppercase tracking-widest mb-3" style={{color: 'var(--ink-500)'}}>Your coach</div>
+      <div className="card-soft p-4 flex items-center gap-3">
+        <div className="w-12 h-12 rounded-full img-placeholder-user flex items-center justify-center font-display font-medium text-white">R</div>
+        <div className="flex-1">
+          <div className="text-sm font-medium" style={{color: 'var(--ink-900)'}}>{userData.coachName}</div>
+          <div className="text-xs" style={{color: 'var(--ink-500)'}}>{userData.coachCert}</div>
+        </div>
+        <button className="px-3 py-2 rounded-full font-mono text-[10px] uppercase tracking-widest" style={{background: 'var(--ink-900)', color: 'var(--bone)'}}>Message</button>
+      </div>
+    </div>
+
+    {/* SUBSCRIPTION */}
+    <div className="px-6 mb-5">
+      <div className="font-mono text-[10px] uppercase tracking-widest mb-3" style={{color: 'var(--ink-500)'}}>Active subscription</div>
+      <div onClick={() => onNavigate("subscription")} className="card-soft p-5 cursor-pointer" style={{background: 'linear-gradient(135deg, #053D2A 0%, #0E6B47 100%)', color: 'white'}}>
+        <div className="flex items-start justify-between mb-3">
+          <div>
+            <div className="font-mono text-[10px] uppercase tracking-widest" style={{color: 'rgba(255,255,255,0.6)'}}>Current plan</div>
+            <div className="font-display text-2xl mt-1">{subscriptionData.plan}</div>
+          </div>
+          <div className="text-right">
+            <div className="stat-num text-xl">{subscriptionData.price}</div>
+            <div className="font-mono text-[9px] uppercase tracking-widest" style={{color: 'rgba(255,255,255,0.5)'}}>/ {subscriptionData.cycle}</div>
+          </div>
+        </div>
+        <div className="pt-3 border-t flex items-center justify-between" style={{borderColor: 'rgba(255,255,255,0.12)'}}>
+          <div>
+            <div className="font-mono text-[9px] uppercase tracking-widest" style={{color: 'rgba(255,255,255,0.5)'}}>Renews</div>
+            <div className="text-xs mt-0.5">{subscriptionData.renews}</div>
+          </div>
+          <Icon.Chevron size={14} stroke="white" dir="right"/>
+        </div>
+      </div>
+    </div>
+
+    {/* MENU */}
+    <div className="px-6 mb-5">
+      <div className="card-soft overflow-hidden">
+        {[
+          { l: "Personal details",   icon: Icon.Profile },
+          { l: "My bookings",        icon: Icon.Calendar },
+          { l: "Notification preferences", icon: Icon.Bell },
+          { l: "Privacy & data",     icon: Icon.Settings },
+          { l: "Help & support",     icon: Icon.Heart },
+        ].map((m, i, arr) => (
+          <div key={i} className={`px-5 py-4 flex items-center gap-3 ${i < arr.length-1 ? 'border-b' : ''}`} style={{borderColor: 'rgba(11,31,23,0.05)'}}>
+            <m.icon size={18} stroke="var(--ink-700)"/>
+            <span className="flex-1 text-sm" style={{color: 'var(--ink-900)'}}>{m.l}</span>
+            <Icon.Chevron size={14} stroke="var(--ink-300)" dir="right"/>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    {/* LOGOUT */}
+    <div className="px-6 mb-6">
+      <button className="w-full py-4 rounded-full flex items-center justify-center gap-2 text-sm font-medium" style={{background: 'rgba(196,107,74,0.08)', color: 'var(--terracotta)'}}>
+        <Icon.Logout size={16} stroke="var(--terracotta)"/>
+        Log out
+      </button>
+      <div className="text-center mt-4 font-mono text-[9px] uppercase tracking-widest" style={{color: 'var(--ink-300)'}}>Fitvora Elite · v1.0.0 MVP</div>
+    </div>
+
+    <div style={{height: 100}}/>
+    <TabBar active="profile" onNavigate={onNavigate}/>
+  </div>
+);
+
+// ============================================
+// SCREEN: SUBSCRIPTION DETAILS
+// ============================================
+const SubscriptionScreen = ({ onNavigate }) => (
+  <div style={{position: 'absolute', inset: 0, background: 'var(--bone)', overflowY: 'auto', overflowX: 'hidden'}} className="no-scrollbar">
+    <StatusBar />
+    <ScreenHeader
+      title="Plan"
+      subtitle="Subscription details"
+      onBack={() => onNavigate("profile")}
+    />
+
+    {/* PLAN CARD */}
+    <div className="px-6 mb-5">
+      <div className="anim-fade-up hero-card grain rounded-3xl p-6">
+        <div className="flex items-center gap-2 mb-2">
+          <Icon.Sparkle size={12} stroke="var(--emerald-300)"/>
+          <span className="font-mono text-[10px] uppercase tracking-widest" style={{color: 'var(--emerald-300)'}}>Active</span>
+        </div>
+        <div className="font-display text-4xl leading-none mb-4" style={{letterSpacing: '-0.02em'}}>FITVORA <span className="italic" style={{color: 'var(--emerald-300)'}}>360</span></div>
+        <div className="flex items-baseline gap-1 mb-4">
+          <span className="stat-num text-4xl">₹2,999</span>
+          <span className="font-mono text-xs" style={{color: 'rgba(255,255,255,0.6)'}}>/ month · billed monthly</span>
+        </div>
+        <div className="pt-4 border-t" style={{borderColor: 'rgba(255,255,255,0.12)'}}>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <div className="font-mono text-[9px] uppercase tracking-widest" style={{color: 'rgba(255,255,255,0.5)'}}>Next renewal</div>
+              <div className="text-sm mt-1">Aug 18, 2026</div>
+            </div>
+            <div>
+              <div className="font-mono text-[9px] uppercase tracking-widest" style={{color: 'rgba(255,255,255,0.5)'}}>Payment method</div>
+              <div className="text-sm mt-1">UPI · ••••@okaxis</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {/* INCLUDED */}
+    <div className="px-6 mb-5">
+      <div className="font-mono text-[10px] uppercase tracking-widest mb-3" style={{color: 'var(--ink-500)'}}>What's included</div>
+      <div className="card-soft p-5 space-y-3">
+        {subscriptionData.features.map((f, i) => (
+          <div key={i} className="flex items-start gap-3 anim-fade-up" style={{animationDelay: `${i*0.03}s`}}>
+            <div className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5" style={{background: 'var(--emerald-100)'}}>
+              <Icon.Check size={11} stroke="var(--emerald-700)"/>
+            </div>
+            <span className="text-sm leading-snug" style={{color: 'var(--ink-700)'}}>{f}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    {/* MANAGEMENT */}
+    <div className="px-6 mb-5">
+      <div className="card-soft overflow-hidden">
+        {[
+          { l: "Update payment method" },
+          { l: "Billing history" },
+          { l: "Pause subscription" },
+        ].map((m, i, arr) => (
+          <div key={i} className={`px-5 py-4 flex items-center ${i < arr.length-1 ? 'border-b' : ''}`} style={{borderColor: 'rgba(11,31,23,0.05)'}}>
+            <span className="flex-1 text-sm" style={{color: 'var(--ink-900)'}}>{m.l}</span>
+            <Icon.Chevron size={14} stroke="var(--ink-300)" dir="right"/>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <div className="px-6 mb-6">
+      <button className="w-full py-3 text-sm font-medium" style={{color: 'var(--terracotta)'}}>
+        Cancel subscription
+      </button>
+    </div>
+
+    <div style={{height: 60}}/>
+  </div>
+);
+
+// ============================================
+// SCREEN: NOTIFICATIONS
+// ============================================
+const NotificationsScreen = ({ onNavigate }) => {
+  const notifs = [
+    { tag: "coach",     title: "Reshma sent a check-in note",   sub: "\"Hydration trended low Wed–Fri…\"", time: "10m", new: true },
+    { tag: "session",   title: "Today's push session is queued", sub: "52 min · 7 exercises · starts whenever you do", time: "1h", new: true },
+    { tag: "milestone", title: "Milestone unlocked: 5 kg down", sub: "You crossed the halfway mark to goal weight",  time: "2d", new: false },
+    { tag: "meal",      title: "Tomorrow's meal plan published", sub: "Higher carbs to support leg day",              time: "2d", new: false },
+    { tag: "system",    title: "Body composition scan in 4 days", sub: "Visit Fit Max gym, Mon 21 May, 7 AM",          time: "3d", new: false },
+  ];
+  const tagColor = {
+    coach:     { bg: 'rgba(22,160,106,0.10)',   fg: 'var(--emerald-700)' },
+    session:   { bg: 'rgba(11,31,23,0.08)',     fg: 'var(--ink-700)' },
+    milestone: { bg: 'rgba(184,146,74,0.12)',   fg: 'var(--gold)' },
+    meal:      { bg: 'rgba(196,107,74,0.10)',   fg: 'var(--terracotta)' },
+    system:    { bg: 'rgba(11,31,23,0.06)',     fg: 'var(--ink-500)' },
+  };
+  return (
+    <div style={{position: 'absolute', inset: 0, background: 'var(--bone)', overflowY: 'auto', overflowX: 'hidden'}} className="no-scrollbar">
+      <StatusBar />
+      <ScreenHeader
+        title="Notifications"
+        subtitle="2 new today"
+        onBack={() => onNavigate("home")}
+      />
+      <div className="px-6 space-y-2 mb-6">
+        {notifs.map((n, i) => (
+          <div key={i} className="anim-fade-up card-soft p-4 flex gap-3" style={{animationDelay: `${i*0.04}s`}}>
+            <div className="flex flex-col items-center pt-1">
+              <div className="w-2 h-2 rounded-full" style={{background: n.new ? 'var(--emerald-500)' : 'transparent'}}/>
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 mb-1">
+                <span className="font-mono text-[9px] uppercase tracking-widest px-1.5 py-0.5 rounded" style={{background: tagColor[n.tag].bg, color: tagColor[n.tag].fg}}>{n.tag}</span>
+                <span className="font-mono text-[10px]" style={{color: 'var(--ink-300)'}}>{n.time} ago</span>
+              </div>
+              <div className="text-sm font-medium leading-tight" style={{color: 'var(--ink-900)'}}>{n.title}</div>
+              <div className="text-xs mt-1" style={{color: 'var(--ink-500)'}}>{n.sub}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// ============================================
+// PHONE WRAPPER
+// ============================================
+const Phone = ({ children, label, sublabel }) => (
+  <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16}}>
+    {label && (
+      <div style={{textAlign: 'center'}}>
+        <div className="frame-subtitle">{sublabel}</div>
+        <div className="frame-title" style={{marginTop: 8}}>{label}</div>
+      </div>
+    )}
+    <div className="phone-frame">
+      <div className="phone-notch"/>
+      <div className="screen-container">{children}</div>
+    </div>
+  </div>
+);
+
+// ============================================
+// MAIN INTERACTIVE PROTOTYPE (single phone)
+// ============================================
+const InteractivePrototype = () => {
+  const [screen, setScreen] = useState("splash");
+  const [history, setHistory] = useState(["splash"]);
+
+  const navigate = (s) => {
+    setHistory(prev => [...prev, s]);
+    setScreen(s);
+  };
+
+  const screens = {
+    splash:        <SplashScreen onContinue={() => navigate("welcome")}/>,
+    welcome:       <WelcomeScreen onContinue={() => navigate("home")}/>,
+    home:          <HomeScreen onNavigate={navigate}/>,
+    workout:       <WorkoutScreen onNavigate={navigate}/>,
+    meal:          <MealScreen onNavigate={navigate}/>,
+    progress:      <ProgressScreen onNavigate={navigate}/>,
+    profile:       <ProfileScreen onNavigate={navigate}/>,
+    subscription:  <SubscriptionScreen onNavigate={navigate}/>,
+    notifications: <NotificationsScreen onNavigate={navigate}/>,
+  };
+
+  return (
+    <div className="phone-frame">
+      <div className="phone-notch"/>
+      <div className="screen-container" key={screen}>{screens[screen]}</div>
+    </div>
+  );
+};
+
+// ============================================
+// INFORMATION ARCHITECTURE DIAGRAM
+// ============================================
+const IADiagram = () => (
+  <div className="arch-section">
+    <div style={{maxWidth: 1200, margin: '0 auto'}}>
+      <div className="font-mono text-[11px] uppercase tracking-[0.3em] mb-3" style={{color: 'var(--emerald-300)'}}>Section 02</div>
+      <div className="font-display text-5xl mb-4" style={{color: 'var(--bone)', letterSpacing: '-0.02em', lineHeight: 1.05}}>
+        Information<br/>
+        <span className="italic" style={{color: 'var(--emerald-300)'}}>architecture</span>
+      </div>
+      <div className="max-w-2xl mb-12" style={{color: 'rgba(245,242,236,0.6)'}}>
+        Five tabs. One source of truth. Every screen serves a member of the Elite program — no marketplace noise, no booking flows, no trainer-facing surface.
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+        {[
+          {
+            tab: "01 Today",
+            sub: "Home / dashboard",
+            items: ["Daily snapshot", "Hero progress card", "Quick stats (BMI, BF%, kcal, streak)", "Today's workout preview", "Today's plate preview", "Habit tracker (weekly)", "Coach notes"],
+          },
+          {
+            tab: "02 Train",
+            sub: "Workout module",
+            items: ["Weekly view", "Today's session", "Exercise sequence", "Sets / reps / RPE", "Linked gym info", "Phase progression", "Session start / log"],
+          },
+          {
+            tab: "03 Nourish",
+            sub: "Meal plan",
+            items: ["Daily kcal ring", "Macro breakdown", "5 meals × time slots", "Status (done/active/upcoming)", "Weekly meal plan", "Recipe library", "Nutritionist notes"],
+          },
+          {
+            tab: "04 Progress",
+            sub: "Tracking & body",
+            items: ["Transformation summary", "Weight / BF% / lean / BMI charts", "Body composition silhouette", "Progress photos", "Milestone timeline", "Weekly check-ins"],
+          },
+          {
+            tab: "05 Profile",
+            sub: "Account & plan",
+            items: ["Personal details", "Active subscription", "Linked coach", "Bookings", "Notifications", "Privacy & data", "Logout"],
+          },
+        ].map((s, i) => (
+          <div key={i} className="arch-card">
+            <div className="font-mono text-[10px] uppercase tracking-widest mb-1" style={{color: 'var(--emerald-300)'}}>{s.tab}</div>
+            <div className="font-display text-base mb-3" style={{color: 'var(--bone)'}}>{s.sub}</div>
+            <ul className="space-y-1.5">
+              {s.items.map((it, j) => (
+                <li key={j} className="text-xs flex gap-2" style={{color: 'rgba(245,242,236,0.65)'}}>
+                  <span style={{color: 'var(--emerald-300)'}}>·</span>{it}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+);
+
+// ============================================
+// USER FLOWS DIAGRAM
+// ============================================
+const UserFlows = () => (
+  <div className="arch-section" style={{background: '#1F3A2E'}}>
+    <div style={{maxWidth: 1200, margin: '0 auto'}}>
+      <div className="font-mono text-[11px] uppercase tracking-[0.3em] mb-3" style={{color: 'var(--emerald-300)'}}>Section 03</div>
+      <div className="font-display text-5xl mb-4" style={{color: 'var(--bone)', letterSpacing: '-0.02em', lineHeight: 1.05}}>
+        Primary<br/>
+        <span className="italic" style={{color: 'var(--emerald-300)'}}>user flows</span>
+      </div>
+      <div className="max-w-2xl mb-12" style={{color: 'rgba(245,242,236,0.6)'}}>
+        Three core journeys that an Elite member completes daily, weekly, and quarterly. Each flow is designed for low cognitive load — the member should never have to <em>decide</em> what to do next.
+      </div>
+
+      <div className="space-y-12">
+        {[
+          {
+            title: "Daily flow",
+            sub: "Morning routine · 1–2 minute touchpoint",
+            steps: ["Open app", "Splash → Today screen", "Check today's session", "Glance at macros", "Tap habit checkboxes", "Read coach note"],
+          },
+          {
+            title: "Training flow",
+            sub: "Pre-workout · 30–60 min session",
+            steps: ["Today screen", "Tap session card", "Review exercise list", "Tap Start session", "Log sets in-flow", "Mark complete → coach sync"],
+          },
+          {
+            title: "Progress review flow",
+            sub: "Weekly · check-in moment",
+            steps: ["Progress tab", "Switch metric tabs", "Inspect trendline", "Compare photos", "Tap milestone", "Reply to coach"],
+          },
+        ].map((f, i) => (
+          <div key={i}>
+            <div className="flex items-baseline gap-3 mb-5">
+              <span className="font-mono text-[10px] uppercase tracking-widest" style={{color: 'var(--emerald-300)'}}>Flow {String(i+1).padStart(2,'0')}</span>
+              <span className="font-display text-2xl" style={{color: 'var(--bone)'}}>{f.title}</span>
+              <span className="font-mono text-[10px] uppercase tracking-widest" style={{color: 'rgba(245,242,236,0.4)'}}>· {f.sub}</span>
+            </div>
+            <div className="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar">
+              {f.steps.map((s, j) => (
+                <React.Fragment key={j}>
+                  <div className="flex-shrink-0 px-4 py-3 rounded-xl flex items-center gap-2" style={{background: 'rgba(245,242,236,0.06)', border: '1px solid rgba(245,242,236,0.1)'}}>
+                    <span className="font-mono text-[10px]" style={{color: 'var(--emerald-300)'}}>{String(j+1).padStart(2,'0')}</span>
+                    <span className="text-sm" style={{color: 'var(--bone)'}}>{s}</span>
+                  </div>
+                  {j < f.steps.length - 1 && (
+                    <div className="flex-shrink-0" style={{color: 'rgba(245,242,236,0.3)'}}>→</div>
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+);
+
+// ============================================
+// SCREEN GALLERY (static)
+// ============================================
+const ScreenGallery = () => (
+  <div className="arch-section" style={{background: 'var(--bone)', color: 'var(--ink-900)'}}>
+    <div style={{maxWidth: 1400, margin: '0 auto'}}>
+      <div className="font-mono text-[11px] uppercase tracking-[0.3em] mb-3" style={{color: 'var(--emerald-700)'}}>Section 04</div>
+      <div className="font-display text-5xl mb-4" style={{color: 'var(--ink-900)', letterSpacing: '-0.02em', lineHeight: 1.05}}>
+        Screen-by-screen<br/>
+        <span className="italic" style={{color: 'var(--emerald-700)'}}>design system</span>
+      </div>
+      <div className="max-w-2xl mb-12" style={{color: 'var(--ink-500)'}}>
+        Every screen Elite members touch. Built mobile-first at 390×844 (iPhone 14 Pro spec). Premium without being precious — emerald + bone + a single warm accent.
+      </div>
+
+      <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(440px, 1fr))', gap: 60, justifyItems: 'center'}}>
+        <Phone label="Splash" sublabel="00 · System wake">
+          <SplashScreen onContinue={() => {}}/>
+        </Phone>
+        <Phone label="Welcome" sublabel="01 · Re-engage">
+          <WelcomeScreen onContinue={() => {}}/>
+        </Phone>
+        <Phone label="Today / Dashboard" sublabel="02 · Daily hub">
+          <HomeScreen onNavigate={() => {}}/>
+        </Phone>
+        <Phone label="Train" sublabel="03 · Workout module">
+          <WorkoutScreen onNavigate={() => {}}/>
+        </Phone>
+        <Phone label="Nourish" sublabel="04 · Meal plan">
+          <MealScreen onNavigate={() => {}}/>
+        </Phone>
+        <Phone label="Progress" sublabel="05 · Body & metrics">
+          <ProgressScreen onNavigate={() => {}}/>
+        </Phone>
+        <Phone label="Profile" sublabel="06 · Account">
+          <ProfileScreen onNavigate={() => {}}/>
+        </Phone>
+        <Phone label="Subscription" sublabel="07 · Plan details">
+          <SubscriptionScreen onNavigate={() => {}}/>
+        </Phone>
+        <Phone label="Notifications" sublabel="08 · Coach + system">
+          <NotificationsScreen onNavigate={() => {}}/>
+        </Phone>
+      </div>
+    </div>
+  </div>
+);
+
+// ============================================
+// DESIGN TOKENS
+// ============================================
+const DesignTokens = () => (
+  <div className="arch-section">
+    <div style={{maxWidth: 1200, margin: '0 auto'}}>
+      <div className="font-mono text-[11px] uppercase tracking-[0.3em] mb-3" style={{color: 'var(--emerald-300)'}}>Section 05</div>
+      <div className="font-display text-5xl mb-4" style={{color: 'var(--bone)', letterSpacing: '-0.02em', lineHeight: 1.05}}>
+        Design<br/>
+        <span className="italic" style={{color: 'var(--emerald-300)'}}>tokens</span>
+      </div>
+      <div className="max-w-2xl mb-12" style={{color: 'rgba(245,242,236,0.6)'}}>
+        A restrained palette. One serif for headlines (Fraunces), one neutral for body (Inter), one mono for data (JetBrains Mono). Brand emerald carries from the pitch deck.
+      </div>
+
+      {/* Colors */}
+      <div className="mb-12">
+        <div className="font-mono text-[10px] uppercase tracking-widest mb-4" style={{color: 'rgba(245,242,236,0.5)'}}>Color tokens</div>
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+          {[
+            { name: "Emerald 900", val: "#053D2A", role: "Brand anchor" },
+            { name: "Emerald 700", val: "#0E6B47", role: "Primary actions" },
+            { name: "Emerald 500", val: "#16A06A", role: "Success / live" },
+            { name: "Emerald 100", val: "#D9F0E4", role: "Tints" },
+            { name: "Ink 900",     val: "#0B1F17", role: "Text & buttons" },
+            { name: "Bone",        val: "#FAF8F3", role: "App background" },
+            { name: "Paper 2",     val: "#EDE8DD", role: "Surfaces" },
+            { name: "Gold",        val: "#B8924A", role: "Macro: carbs" },
+            { name: "Terracotta",  val: "#C46B4A", role: "Macro: fat / alerts" },
+            { name: "Ink 300",     val: "#8AA098", role: "Captions" },
+          ].map((c, i) => (
+            <div key={i} className="arch-card" style={{padding: 12}}>
+              <div style={{width: '100%', height: 60, background: c.val, borderRadius: 6, marginBottom: 10, border: '1px solid rgba(245,242,236,0.1)'}}/>
+              <div className="font-mono text-[10px] uppercase tracking-widest" style={{color: 'rgba(245,242,236,0.5)'}}>{c.val}</div>
+              <div className="text-sm mt-0.5" style={{color: 'var(--bone)'}}>{c.name}</div>
+              <div className="text-xs mt-0.5" style={{color: 'rgba(245,242,236,0.5)'}}>{c.role}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Type */}
+      <div>
+        <div className="font-mono text-[10px] uppercase tracking-widest mb-4" style={{color: 'rgba(245,242,236,0.5)'}}>Typography</div>
+        <div className="space-y-4">
+          <div className="arch-card">
+            <div className="flex items-baseline justify-between mb-2">
+              <span className="font-mono text-[10px] uppercase tracking-widest" style={{color: 'var(--emerald-300)'}}>Display · Fraunces</span>
+              <span className="font-mono text-[10px]" style={{color: 'rgba(245,242,236,0.4)'}}>headers, hero stats, milestones</span>
+            </div>
+            <div className="font-display text-5xl" style={{color: 'var(--bone)', letterSpacing: '-0.02em'}}>You're on pace.</div>
+            <div className="font-display text-3xl italic mt-1" style={{color: 'rgba(245,242,236,0.7)', letterSpacing: '-0.01em'}}>Trust the system.</div>
+          </div>
+          <div className="arch-card">
+            <div className="flex items-baseline justify-between mb-2">
+              <span className="font-mono text-[10px] uppercase tracking-widest" style={{color: 'var(--emerald-300)'}}>Body · Inter</span>
+              <span className="font-mono text-[10px]" style={{color: 'rgba(245,242,236,0.4)'}}>UI text, labels, body copy</span>
+            </div>
+            <div className="text-base" style={{color: 'var(--bone)'}}>The Elite program is structured across 12-week phases. Each phase rebalances training load, macros, and recovery — not based on motivation, but on data.</div>
+          </div>
+          <div className="arch-card">
+            <div className="flex items-baseline justify-between mb-2">
+              <span className="font-mono text-[10px] uppercase tracking-widest" style={{color: 'var(--emerald-300)'}}>Mono · JetBrains Mono</span>
+              <span className="font-mono text-[10px]" style={{color: 'rgba(245,242,236,0.4)'}}>data labels, timestamps, IDs</span>
+            </div>
+            <div className="font-mono text-sm" style={{color: 'var(--bone)', letterSpacing: '0.05em'}}>FE-1025689 · PHASE 02 · DAY 23 / 84 · 81.2 KG · BMI 25.6</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+// ============================================
+// TECH STACK
+// ============================================
+const TechStack = () => (
+  <div className="arch-section" style={{background: 'var(--bone)', color: 'var(--ink-900)'}}>
+    <div style={{maxWidth: 1200, margin: '0 auto'}}>
+      <div className="font-mono text-[11px] uppercase tracking-[0.3em] mb-3" style={{color: 'var(--emerald-700)'}}>Section 06</div>
+      <div className="font-display text-5xl mb-4" style={{color: 'var(--ink-900)', letterSpacing: '-0.02em', lineHeight: 1.05}}>
+        Recommended<br/>
+        <span className="italic" style={{color: 'var(--emerald-700)'}}>tech stack</span>
+      </div>
+      <div className="max-w-2xl mb-12" style={{color: 'var(--ink-500)'}}>
+        For the production build of Fitvora Elite. Choices weighted toward fast iteration, observability, healthcare-grade data hygiene, and a small founding team.
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {[
+          {
+            layer: "01 Mobile app",
+            tech: "React Native + Expo",
+            why: "Single codebase iOS + Android. Expo's OTA updates accelerate the weekly release cadence the Elite program needs.",
+            alt: "Alternative: Flutter if the team is Dart-native.",
+          },
+          {
+            layer: "02 UI framework",
+            tech: "NativeWind + Tamagui",
+            why: "Tailwind-style utility CSS in React Native. Tamagui adds high-perf animated primitives.",
+            alt: "Alternative: Restyle (Shopify) for stricter design tokens.",
+          },
+          {
+            layer: "03 State / data",
+            tech: "TanStack Query + Zustand",
+            why: "Server state via Query (cache, retries, optimistic updates); local UI state via Zustand. Avoid Redux overhead.",
+            alt: "Alternative: Jotai for atom-based local state.",
+          },
+          {
+            layer: "04 Backend",
+            tech: "Node.js (Fastify) + tRPC",
+            why: "End-to-end TypeScript between mobile and server. tRPC kills the OpenAPI overhead while keeping types safe.",
+            alt: "Alternative: NestJS if team prefers convention-over-config.",
+          },
+          {
+            layer: "05 Database",
+            tech: "PostgreSQL + Prisma",
+            why: "Relational fits user/coach/plan/session structure. Prisma migrations + type-safe queries.",
+            alt: "Add Redis for session + leaderboard caching.",
+          },
+          {
+            layer: "06 Auth",
+            tech: "Clerk or Supabase Auth",
+            why: "Phone OTP, email, Apple sign-in out of the box. SOC 2-aligned providers reduce compliance lift.",
+            alt: "Custom JWT if vendor-independence matters more than speed.",
+          },
+          {
+            layer: "07 Storage / media",
+            tech: "Cloudflare R2 + Image Resizing",
+            why: "Progress photos and exercise videos. R2 has no egress fees — critical for video-heavy library.",
+            alt: "Alternative: AWS S3 + CloudFront.",
+          },
+          {
+            layer: "08 Analytics",
+            tech: "PostHog + Sentry",
+            why: "Product analytics + session replay + error tracking. Self-hostable when scaling to enterprise contracts.",
+            alt: "Mixpanel + Datadog at larger scale.",
+          },
+          {
+            layer: "09 Notifications",
+            tech: "Expo Push + Twilio",
+            why: "In-app via Expo; SMS / WhatsApp via Twilio for coach handoffs and India-first reach.",
+            alt: "OneSignal for unified push + email.",
+          },
+          {
+            layer: "10 Payments",
+            tech: "Razorpay (India) + Stripe (global)",
+            why: "Razorpay for UPI, subscriptions, RBI compliance. Stripe ready for international expansion in Year 3+.",
+            alt: "Cashfree as Razorpay alternative.",
+          },
+          {
+            layer: "11 Coach console",
+            tech: "Next.js 14 + Server Components",
+            why: "Internal web app for trainers and nutritionists. Reuses backend tRPC routes via shared types.",
+            alt: "Refine.dev for admin-heavy interfaces.",
+          },
+          {
+            layer: "12 DevOps",
+            tech: "Vercel + Fly.io + GitHub Actions",
+            why: "Vercel for Next.js console. Fly.io for Node + Postgres close to Indian users. CI/CD via Actions.",
+            alt: "Render or Railway as Fly.io alternatives.",
+          },
+        ].map((t, i) => (
+          <div key={i} className="card-soft p-5 anim-fade-up" style={{animationDelay: `${i*0.03}s`}}>
+            <div className="font-mono text-[10px] uppercase tracking-widest mb-1" style={{color: 'var(--emerald-700)'}}>{t.layer}</div>
+            <div className="font-display text-xl mb-2" style={{color: 'var(--ink-900)', letterSpacing: '-0.01em'}}>{t.tech}</div>
+            <div className="text-xs leading-relaxed mb-2" style={{color: 'var(--ink-700)'}}>{t.why}</div>
+            <div className="text-[11px] italic" style={{color: 'var(--ink-500)'}}>{t.alt}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Architecture pillars */}
+      <div className="mt-16">
+        <div className="font-mono text-[10px] uppercase tracking-widest mb-4" style={{color: 'var(--ink-500)'}}>Non-negotiable pillars</div>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+          {[
+            { t: "Offline-first", d: "Workouts and meal plans cache locally — gyms have spotty connectivity." },
+            { t: "Type safety end-to-end", d: "TypeScript from DB → API → mobile. No runtime contract drift." },
+            { t: "Health data hygiene", d: "Encryption at rest + in transit. Indian DPDP Act + future HIPAA-ready." },
+            { t: "Coach-led overrides", d: "Every plan element is editable by the coach — system serves humans." },
+          ].map((p, i) => (
+            <div key={i} className="card-soft p-4">
+              <div className="font-display text-base mb-1" style={{color: 'var(--ink-900)'}}>{p.t}</div>
+              <div className="text-xs" style={{color: 'var(--ink-500)'}}>{p.d}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+// ============================================
+// HERO INTRO
+// ============================================
+const Hero = () => (
+  <div className="arch-section" style={{paddingTop: 120, paddingBottom: 120, background: 'radial-gradient(ellipse at top right, rgba(22,160,106,0.18), transparent 60%), #0B1F17'}}>
+    <div style={{maxWidth: 1200, margin: '0 auto'}}>
+      <div className="font-mono text-[11px] uppercase tracking-[0.3em] mb-4" style={{color: 'var(--emerald-300)'}}>
+        Fitvora Elite · MVP prototype · v1.0
+      </div>
+      <div className="font-display mb-8" style={{color: 'var(--bone)', letterSpacing: '-0.03em', lineHeight: 1.0, fontSize: 'clamp(48px, 8vw, 96px)'}}>
+        Health is not<br/>an event.<br/>
+        <span className="italic" style={{color: 'var(--emerald-300)'}}>It is a system.</span>
+      </div>
+      <div className="max-w-2xl text-lg mb-2" style={{color: 'rgba(245,242,236,0.7)', lineHeight: 1.5}}>
+        An interactive prototype for the premium personal transformation product inside Fitvora's wellbeing infrastructure. Built mobile-first, designed for trust, engineered for daily use.
+      </div>
+      <div className="max-w-2xl text-sm" style={{color: 'rgba(245,242,236,0.4)', lineHeight: 1.6}}>
+        Scroll down for the live prototype, information architecture, user flows, complete screen gallery, design tokens, and recommended production tech stack. Or tap any screen — it's fully interactive.
+      </div>
+
+      {/* Quick nav */}
+      <div className="mt-12 flex flex-wrap gap-2">
+        {[
+          { l: "Live prototype", h: "#prototype" },
+          { l: "Architecture", h: "#ia" },
+          { l: "User flows", h: "#flows" },
+          { l: "All screens", h: "#screens" },
+          { l: "Design tokens", h: "#tokens" },
+          { l: "Tech stack", h: "#stack" },
+        ].map((n, i) => (
+          <a key={i} href={n.h} className="px-4 py-2 rounded-full font-mono text-[10px] uppercase tracking-widest" style={{background: 'rgba(245,242,236,0.06)', border: '1px solid rgba(245,242,236,0.1)', color: 'var(--bone)', textDecoration: 'none'}}>
+            {n.l}
+          </a>
+        ))}
+      </div>
+    </div>
+  </div>
+);
+
+// ============================================
+// LIVE PROTOTYPE SECTION
+// ============================================
+const LivePrototype = () => (
+  <div className="arch-section" id="prototype" style={{background: 'radial-gradient(ellipse at center, rgba(22,160,106,0.10), transparent 60%), #0B1F17'}}>
+    <div style={{maxWidth: 1200, margin: '0 auto'}}>
+      <div className="font-mono text-[11px] uppercase tracking-[0.3em] mb-3" style={{color: 'var(--emerald-300)'}}>Section 01</div>
+      <div className="font-display text-5xl mb-4" style={{color: 'var(--bone)', letterSpacing: '-0.02em', lineHeight: 1.05}}>
+        Live interactive<br/>
+        <span className="italic" style={{color: 'var(--emerald-300)'}}>prototype</span>
+      </div>
+      <div className="max-w-2xl mb-12" style={{color: 'rgba(245,242,236,0.6)'}}>
+        Tap through the full Elite experience as a logged-in member named Aarav, 9 weeks into his program. Splash plays automatically. Use the bottom tab bar to navigate between Today, Train, Nourish, Progress, and Profile.
+      </div>
+
+      <div style={{display: 'flex', justifyContent: 'center'}}>
+        <InteractivePrototype/>
+      </div>
+
+      <div className="mt-12 text-center">
+        <div className="font-mono text-[10px] uppercase tracking-widest" style={{color: 'rgba(245,242,236,0.4)'}}>
+          Try: Today → Train → Profile → Subscription → back via bell icon → Notifications
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+// ============================================
+// FOOTER
+// ============================================
+const Footer = () => (
+  <div className="arch-section" style={{paddingTop: 60, paddingBottom: 60}}>
+    <div style={{maxWidth: 1200, margin: '0 auto', textAlign: 'center'}}>
+      <div className="font-display text-3xl mb-2 italic" style={{color: 'var(--bone)', letterSpacing: '-0.02em'}}>
+        Building community-first<br/>wellbeing infrastructure.
+      </div>
+      <div className="mt-6 flex items-center justify-center gap-6 text-xs" style={{color: 'rgba(245,242,236,0.4)'}}>
+        <span>FITVORA</span>
+        <span style={{color: 'rgba(245,242,236,0.2)'}}>·</span>
+        <span>connect@fitvora.in</span>
+        <span style={{color: 'rgba(245,242,236,0.2)'}}>·</span>
+        <span>www.fitvora.in</span>
+      </div>
+      <div className="font-mono text-[10px] uppercase tracking-widest mt-3" style={{color: 'rgba(245,242,236,0.3)'}}>
+        MVP prototype · Elite product surface · May 2026
+      </div>
+    </div>
+  </div>
+);
+
+// ============================================
+// ROOT APP
+// ============================================
+const App = () => (
+  <div>
+    <Hero/>
+    <LivePrototype/>
+    <div id="ia"><IADiagram/></div>
+    <div id="flows"><UserFlows/></div>
+    <div id="screens"><ScreenGallery/></div>
+    <div id="tokens"><DesignTokens/></div>
+    <div id="stack"><TechStack/></div>
+    <Footer/>
+  </div>
+);
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
